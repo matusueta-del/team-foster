@@ -6,6 +6,7 @@ const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuot
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
+<script src="athletes.js"></script>
 
 <script>
 const TF = window.TeamFosterAuth;
@@ -192,6 +193,9 @@ render = async function() {
               ? "Tu cuenta tiene permisos de administrador."
               : "Bienvenido a tu espacio de entrenamiento."}
           </p>
+          ${p.role === "admin" ? `
+            <button class="primary" onclick="go(5)">Atletas y grupos</button>
+          ` : ""}
         </article>
 
         <article>
@@ -326,6 +330,15 @@ render = async function() {
       `;
     }
 
+    if (selectedPage === 5) {
+      if (p.role === "admin") {
+        html = athletePanel(await TF.athletes(), safe);
+      } else {
+        go(0);
+        return;
+      }
+    }
+
   } catch (error) {
     html = `
       <article>
@@ -345,6 +358,9 @@ render = async function() {
 
   $("app").innerHTML = html +
     '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>';
+
+  const directory = $("athleteDirectory");
+  if (directory) bindAthletePanel(directory, TF);
 };
 
 async function logout() {

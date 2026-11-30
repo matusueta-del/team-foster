@@ -47,6 +47,10 @@ window.TeamFosterAuth = {
       .eq("id", user.id)
       .single();
 
+    if (error?.code === "PGRST116") {
+      await db.auth.signOut({ scope: "local" });
+      throw new Error("Perfil sin acceso");
+    }
     if (error) throw error;
     if (!data.active) {
       await this.logout();
@@ -65,6 +69,29 @@ window.TeamFosterAuth = {
 
     if (error) throw error;
     return data;
+  },
+
+  async athletes() {
+    const athletes = [];
+    const batchSize = 100;
+    for (let offset = 0; ; offset += batchSize) {
+      const { data, error } = await db
+        .from("profiles")
+        .select("id,full_name,group_number,active,paces(ccs,ccm,ccr)")
+        .neq("role", "admin")
+        .order("full_name")
+        .order("id")
+        .range(offset, offset + batchSize - 1);
+
+      if (error) throw error;
+      athletes.push(...data);
+      if (data.length < batchSize) return athletes;
+    }
+  },
+
+  async saveAthlete(fields) {
+    const { error } = await db.rpc("admin_save_athlete", fields);
+    if (error) throw error;
   },
 
   async payments(athleteId) {
