@@ -2,4 +2,382 @@
 *{box-sizing:border-box}body{margin:0;background:#111315;color:#fff;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main,header{max-width:540px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #36393c}small,.muted{color:#a0a5a8}b,strong{font-weight:700}.cyan{color:#00bfff}h1{font-size:26px;margin:12px 0 20px}h2{font-size:17px}h3{font-size:14px;margin:0}article{background:#222527;border-radius:18px;padding:18px;margin:14px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.metric{font-size:32px;font-weight:800;color:#00bfff}.line{border-top:1px solid #36393c;margin:15px 0}.days,.tabs{display:flex;gap:6px}.days button,.tabs button{flex:1;padding:10px 3px;background:#222527;color:white;border:0;border-radius:10px}.days button.on,.tabs button.on,button.primary{background:#00bfff;color:#111315}button{font:inherit;cursor:pointer}button.primary{width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;margin-top:12px}.bar{display:flex;height:24px;border-radius:6px;overflow:hidden;margin:20px 0}.bar span{display:grid;place-items:center;font-size:11px;font-weight:bold}.avatar{background:#163b48;color:#00bfff;border-radius:50%;display:grid;place-items:center;width:38px;height:38px;font-weight:bold}.center{text-align:center}.bigavatar{width:84px;height:84px;font-size:28px;margin:auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.grid>div{background:#111315;border-radius:10px;padding:12px 4px}.grid b{display:block;color:#00bfff;font-size:23px}.timeline{border-left:2px solid #13546c;padding-left:15px;margin:18px 0}.timeline .row{margin:18px 0}.graph{height:90px;display:flex;align-items:end;gap:5px;margin:15px 0}.graph i{background:#00bfff;flex:1;border-radius:3px 3px 0 0}.graph em{background:#13546c;flex:.5;height:10px}.chart{display:flex;height:120px;align-items:end;gap:8px}.chart>div{flex:1;text-align:center}.chart i{display:block;background:#41484d;border-radius:5px 5px 0 0;position:relative;overflow:hidden}.chart i span{position:absolute;bottom:0;left:0;right:0;background:#00bfff}nav{position:fixed;bottom:0;left:0;right:0;background:#111315;border-top:1px solid #36393c;display:flex;justify-content:center;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:2}nav button{width:20%;max-width:108px;background:none;border:0;color:#999;font-size:11px}nav svg{display:block;margin:0 auto 5px;width:24px;height:24px}nav button.on{color:#00bfff}main{padding-bottom:110px}.progress{height:8px;background:#41484d;border-radius:8px;overflow:hidden}.progress i{display:block;height:100%;background:#00bfff}.tag{font-size:11px;color:#a0a5a8}.demo{font-size:11px;color:#a0a5a8;text-align:center;margin-top:20px}input{background:#111315;border:1px solid #41484d;color:white;padding:12px;border-radius:8px;width:100%}button.link{background:none;border:0;color:#00bfff;padding:8px}.option{background:#111315;padding:15px;border-radius:12px;margin:12px 0}
 </style></head><body><header><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="white">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="white" stroke-width="1.8" fill="white">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="white"/></svg><div style="text-align:right"><b>Atleta Demo</b><br><small class="cyan">Semana 49 · Grupo 2</small></div><div class="avatar" onclick="go(4)">AD</div></header><main id="app"></main><nav id="nav"></nav><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];let page=0,day=0,period=0;const dates=[30,1,2,3,4,5,6],days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],km=[12,8,10,0,6,12,0],desc=['4 km CCS + 6 km CCM + 2 km CCR','8 km CCS','4 km EC + 10 × 200 progresivos + 2 km REG','Descanso','6 km REG','12 km CCS o 5000 m pista AAP','Descanso'];let done=JSON.parse(localStorage.getItem('tf-demo-done')||'{}'),paid=localStorage.getItem('tf-demo-paid')||'';function go(n){page=n;render();window.scrollTo(0,0)}function selectDay(n){day=n;go(0)}function metric(a,b,c,d){return `<div class="row"><div><div class="metric">${a}</div><small>${b}</small></div><div style="text-align:right"><div class="metric" style="font-size:26px">${c}</div><small>${d}</small></div></div>`}function continuous(rows){let total=rows.reduce((a,r)=>a+r[3],0),dist=rows.reduce((a,r)=>a+r[0],0);return metric(dist+' km','DISTANCIA TOTAL',time(total/dist)+'/km','RITMO ESTIMADO')+`<div class="bar">${rows.map((r,i)=>`<span style="flex:${r[0]};background:${['#13546c','#008cbf','#00bfff'][i]}">${r[2]}</span>`).join('')}</div><div class="timeline">${rows.map(r=>`<div class="row"><b>${r[0]} km ${r[2]}</b><b class="cyan">${r[1]}/km</b><small>${time(r[3])}</small></div>`).join('')}</div><div class="line"></div><div class="row"><small>TIEMPO ESTIMADO</small><b class="cyan" style="font-size:25px">${time(total)}</b></div>`}function time(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}function workout(){if(day===0)return continuous([[4,'4:30','CCS',1080],[6,'4:10','CCM',1500],[2,'4:00','CCR',480]]);if(day===1)return continuous([[8,'4:30','CCS',2160]]);if(day===2)return metric('10 km','DISTANCIA TOTAL','PROG.','INTENSIDAD')+'<div class="timeline"><div class="row"><b>4 km EC</b><small>Entrada en calor</small></div><h2>10 × 200 Progresivos</h2><small>Rec. 200 m regenerativos</small><div class="graph">'+Array.from({length:10},(_,i)=>`<i style="height:${25+i*7}px"></i><em></em>`).join('')+'</div><div class="row"><b>2 km REG</b><small>Vuelta a la calma</small></div></div>';if(day===3||day===6)return '<div class="center" style="padding:40px 0"><div class="avatar bigavatar">☾</div><h1>Día de descanso</h1><small>Recuperar también es entrenar.</small></div>';if(day===4)return metric('6 km','DISTANCIA TOTAL','REG','INTENSIDAD')+'<div class="center" style="padding:35px 0"><div class="avatar bigavatar">↗</div><h2>Carrera regenerativa</h2><small>Ritmo cómodo · Baja intensidad</small></div>';return metric('12 / 5 km','DISTANCIA TOTAL','2','ALTERNATIVAS')+'<div class="option"><small>OPCIÓN 1</small><div class="row"><h2>12 km CCS</h2><b class="cyan">4:30/km</b></div><small>54 min estimados</small></div><div class="center muted">O BIEN</div><div class="option"><small>OPCIÓN 2</small><h2>5000 m AAP</h2><small>Pista</small></div>'}function complete(){let n=prompt('Kilómetros realizados',done[day]??km[day]);if(n===null||n.trim()===''||!Number.isFinite(Number(n))||Number(n)<0)return;done[day]=Number(n);localStorage.setItem('tf-demo-done',JSON.stringify(done));render()}function progress(){let total=48,actual=Object.values(done).reduce((a,b)=>a+b,0),count=Object.keys(done).length;return `<h1>Mi progreso</h1><div class="tabs">${['Semana','Mes','Año'].map((s,i)=>`<button class="${period===i?'on':''}" onclick="period=${i};render()">${s}</button>`).join('')}</div><p class="center muted">${['Semana 49 · 30 nov. – 6 dic.','Diciembre 2026','Temporada 2026'][period]}</p><article><small>VOLUMEN DE ENTRENAMIENTO</small><div class="row"><div><span class="metric">${actual}</span> / ${total} km<br><small>Kilómetros acumulados</small></div><b class="cyan">${Math.round(actual/total*100)}%</b></div><br><div class="progress"><i style="width:${Math.min(100,actual/total*100)}%"></i></div><div class="line"></div><div class="grid"><div><b>${total}</b><small>Planificados</small></div><div><b>${actual}</b><small>Realizados</small></div><div><b>${Math.max(0,total-actual)}</b><small>Restantes</small></div></div></article><article><h2>Distribución de kilómetros</h2><div class="chart">${km.map((v,i)=>`<div><i style="height:${Math.max(2,v/12*90)}px"><span style="height:${v?Math.min(100,(done[i]||0)/v*100):0}%"></span></i><small>${days[i][0]}</small></div>`).join('')}</div><small>Celeste: realizado · Gris: planificado</small></article><article><h2>Sesiones de entrenamiento</h2><div class="metric">${count}/5</div><p>Completadas: ${count}</p><p>Pendientes: ${5-count}</p><p>Descansos: 2</p></article><article><h2>Composición del plan</h2><div class="bar"><span style="flex:32;background:#00bfff"></span><span style="flex:2;background:#008cbf"></span><span style="flex:10;background:#13546c"></span><span style="flex:4;background:#687c86"></span></div>${[['Carrera continua',32],['Series y pista',2],['Regenerativos',10],['Entrada en calor y otros',4]].map(x=>`<p class="row"><small>${x[0]}</small><b>${x[1]} km</b></p>`).join('')}</article><small>Solo hay una semana de datos de demostración. Se considera la opción de 12 km del sábado.</small>`}function render(){ $('nav').innerHTML=names.map((n,i)=>`<button class="${page===i?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[i]}</svg>${n}</button>`).join('');let html='';if(page===0)html=`<h1>Mi entrenamiento</h1><div class="days">${days.map((d,i)=>`<button class="${day===i?'on':''}" onclick="selectDay(${i})">${d[0]}<br><b>${dates[i]}</b></button>`).join('')}</div><p class="muted">${days[day]} ${dates[day]} de ${day===0?'noviembre':'diciembre'}</p><article>${workout()}</article>${km[day]?`<button class="primary" onclick="complete()">${day in done?'Editar entrenamiento realizado ✓':'Marcar como realizado'}</button>`:''}`;if(page===1)html='<h1>Mi plan</h1><p class="muted">Semana 49 · 30 nov. – 6 dic.</p>'+days.map((d,i)=>`<article onclick="selectDay(${i})"><div class="row"><b>${d} ${dates[i]}</b><b class="cyan">${km[i]?km[i]+' km':'Descanso'}</b></div><p>${desc[i]}</p><small>${i in done?'✓ Realizado':'Ver entrenamiento ›'}</small></article>`).join('');if(page===2)html=progress();if(page===3)html=`<h1>Mis cuotas</h1><article><h2>Diciembre 2026</h2><small>${paid?'Pendiente de validación':'Pendiente de pago'}</small><p class="metric">$ 25.000</p><small>Importe ficticio · Vencimiento 10 de diciembre</small><div class="line"></div>${paid?'<p>Pago informado (simulación). No se envió ninguna notificación real.</p>':'<button class="primary" onclick="paid=\'1\';localStorage.setItem(\'tf-demo-paid\',paid);render()">Ya realicé el pago</button>'}</article><h2>Historial de pagos</h2><article><small>No hay pagos reales registrados.</small></article>`;if(page===4)html='<h1>Mi perfil</h1><div class="center"><div class="avatar bigavatar">AD</div><h2>Atleta Demo</h2><small>Atleta · Grupo 2</small></div><article><h2>Mi equipo</h2><b>Grupo 2</b></article><article><h2>Mis ritmos aeróbicos</h2><div class="grid">'+[['CCS','4:30'],['CCM','4:10'],['CCR','4:00']].map(r=>`<div><small>${r[0]}</small><b>${r[1]}</b><small>min/km</small></div>`).join('')+'</div><p class="muted">Asignados por el entrenador</p></article><h2>Configuración</h2><article>Datos personales<div class="line"></div>Notificaciones<div class="line"></div>Widgets<div class="line"></div>Seguridad y privacidad<div class="line"></div>Ayuda y soporte</article>'; $('app').innerHTML=html+'<p class="demo">TEAM FOSTER · Versión de demostración</p>'}render();
-</script></body></html>
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+
+<script>
+const TF = window.TeamFosterAuth;
+let currentProfile = null;
+
+const originalHeader = document.querySelector("header");
+const originalNav = document.getElementById("nav");
+const logo = originalHeader.querySelector("svg").outerHTML;
+
+const safe = value => String(value ?? "").replace(
+  /[&<>"']/g,
+  c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]
+);
+
+function showLogin(message = "") {
+  currentProfile = null;
+  originalHeader.style.display = "none";
+  originalNav.style.display = "none";
+
+  $("app").innerHTML = `
+    <div class="center" style="padding:65px 0 20px">
+      <div style="display:flex;justify-content:center;transform:scale(1.6);margin:25px 0 45px">
+        ${logo}
+      </div>
+      <h1>Bienvenido al equipo</h1>
+      <p class="muted">Tu entrenamiento, en un solo lugar.</p>
+    </div>
+
+    <article>
+      <form id="loginForm">
+        <small>CORREO ELECTRÓNICO</small>
+        <input id="loginEmail"
+          type="email"
+          autocomplete="username"
+          placeholder="nombre@correo.com"
+          required
+          style="margin:10px 0 20px">
+
+        <small>CONTRASEÑA</small>
+        <input id="loginPassword"
+          type="password"
+          autocomplete="current-password"
+          placeholder="Tu contraseña"
+          required
+          style="margin:10px 0">
+
+        <button type="button" class="link"
+          onclick="togglePassword()">
+          Mostrar contraseña
+        </button>
+
+        <button id="loginButton"
+          class="primary" type="submit">
+          Iniciar sesión
+        </button>
+
+        <p id="loginError"
+          style="color:#ff8080;text-align:center"
+          role="alert">${safe(message)}</p>
+      </form>
+    </article>
+
+    <p class="demo">
+      TEAM FOSTER · RUNNING TEAM
+    </p>
+  `;
+
+  $("loginForm").addEventListener("submit", login);
+}
+
+function togglePassword() {
+  const input = $("loginPassword");
+  input.type = input.type === "password"
+    ? "text" : "password";
+}
+
+async function login(event) {
+  event.preventDefault();
+
+  const button = $("loginButton");
+  button.disabled = true;
+  button.textContent = "Ingresando...";
+  $("loginError").textContent = "";
+
+  try {
+    await TF.login(
+      $("loginEmail").value,
+      $("loginPassword").value
+    );
+
+    await loadProfile();
+
+  } catch (error) {
+    showLogin(
+      "No se pudo ingresar. Verificá tus datos y el estado de tu cuenta."
+    );
+  }
+}
+
+async function loadProfile() {
+  currentProfile = await TF.profile();
+
+  if (!currentProfile) {
+    showLogin();
+    return;
+  }
+
+  const p = currentProfile;
+  const initials = p.full_name.trim()
+    .split(/\s+/)
+    .slice(0,2)
+    .map(n => n[0])
+    .join("")
+    .toUpperCase();
+
+  originalHeader.style.display = "flex";
+  originalNav.style.display = "flex";
+
+  originalHeader.innerHTML = `
+    ${logo}
+    <div style="text-align:right">
+      <b>${safe(p.full_name)}</b><br>
+      <small class="cyan">
+        ${p.role === "admin"
+          ? "Administrador"
+          : "Grupo " + safe(p.group_number ?? "Sin asignar")}
+      </small>
+    </div>
+    <div class="avatar" onclick="go(4)">
+      ${safe(initials)}
+    </div>
+  `;
+
+  page = 0;
+  render();
+}
+
+let renderVersion = 0;
+
+render = async function() {
+  if (!currentProfile) return;
+
+  const version = ++renderVersion;
+  const p = currentProfile;
+  const selectedPage = page;
+
+  $("nav").innerHTML = names.map((n,i) => `
+    <button class="${page===i?'on':''}"
+      onclick="go(${i})">
+      <svg viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        ${icons[i]}
+      </svg>${n}
+    </button>
+  `).join("");
+
+  $("app").innerHTML =
+    '<p class="center muted">Cargando...</p>';
+
+  let html = "";
+
+  try {
+    if (selectedPage === 0) {
+      html = `
+        <h1>Hola, ${safe(p.full_name.split(" ")[0])}</h1>
+
+        <article>
+          <small>TEAM FOSTER</small>
+          <h2>${p.role === "admin"
+            ? "Panel de administración"
+            : "Mi entrenamiento"}</h2>
+          <p class="cyan">Sesión iniciada ✓</p>
+          <p class="muted">
+            ${p.role === "admin"
+              ? "Tu cuenta tiene permisos de administrador."
+              : "Bienvenido a tu espacio de entrenamiento."}
+          </p>
+        </article>
+
+        <article>
+          <h2>Mi planificación</h2>
+          <p class="muted">
+            La visualización de entrenamientos
+            reales se habilitará en la próxima etapa.
+          </p>
+        </article>
+      `;
+    }
+
+    if (selectedPage === 1) {
+      html = `
+        <h1>Mi plan</h1>
+        <article>
+          <h2>Planificación</h2>
+          <p class="muted">
+            Módulo de entrenamientos en preparación.
+          </p>
+        </article>
+      `;
+    }
+
+    if (selectedPage === 2) {
+      html = `
+        <h1>Mi progreso</h1>
+        <article>
+          <h2>Estadísticas</h2>
+          <p class="muted">
+            El registro de entrenamientos realizados
+            todavía no está conectado.
+          </p>
+        </article>
+      `;
+    }
+
+    if (selectedPage === 3) {
+      const payments = await TF.payments(p.id);
+
+      html = "<h1>Mis cuotas</h1>";
+
+      if (!payments.length) {
+        html += `
+          <article>
+            <h2>Sin cuotas registradas</h2>
+            <p class="muted">
+              Todavía no hay cuotas asignadas a tu cuenta.
+            </p>
+          </article>
+        `;
+      }
+
+      payments.forEach(payment => {
+        const amount = Number(payment.amount)
+          .toLocaleString("es-AR", {
+            style:"currency",
+            currency:"ARS"
+          });
+
+        html += `
+          <article>
+            <h2>${safe(payment.period.slice(0,7))}</h2>
+            <p class="metric">${safe(amount)}</p>
+            <b style="color:${payment.paid
+              ? '#40d98b' : '#00bfff'}">
+              ${payment.paid
+                ? "✓ Pagada"
+                : "Pendiente de pago"}
+            </b>
+          </article>
+        `;
+      });
+    }
+
+    if (selectedPage === 4) {
+      const paces = await TF.paces(p.id);
+
+      const initials = p.full_name.trim()
+        .split(/\s+/)
+        .slice(0,2)
+        .map(n => n[0])
+        .join("")
+        .toUpperCase();
+
+      html = `
+        <h1>Mi perfil</h1>
+
+        <div class="center">
+          <div class="avatar bigavatar">
+            ${safe(initials)}
+          </div>
+          <h2>${safe(p.full_name)}</h2>
+          <small>${p.role === "admin"
+            ? "Administrador"
+            : "Atleta"}</small>
+        </div>
+
+        <article>
+          <h2>Mi equipo</h2>
+          <b>TEAM FOSTER</b>
+          <p class="muted">
+            ${p.group_number
+              ? "Grupo " + safe(p.group_number)
+              : "Sin grupo asignado"}
+          </p>
+        </article>
+
+        <article>
+          <h2>Mis ritmos aeróbicos</h2>
+          <div class="grid">
+            ${["ccs","ccm","ccr"].map(key => `
+              <div>
+                <small>${key.toUpperCase()}</small>
+                <b>${safe(paces?.[key] ?? "—")}</b>
+                <small>min/km</small>
+              </div>
+            `).join("")}
+          </div>
+          <p class="muted">
+            Asignados por el entrenador
+          </p>
+        </article>
+
+        <article>
+          <h2>Seguridad y privacidad</h2>
+          <button class="primary"
+            onclick="logout()">
+            Cerrar sesión
+          </button>
+        </article>
+      `;
+    }
+
+  } catch (error) {
+    html = `
+      <article>
+        <h2>No se pudieron cargar los datos</h2>
+        <p class="muted">
+          Verificá tu conexión e intentá nuevamente.
+        </p>
+        <button class="primary" onclick="render()">
+          Reintentar
+        </button>
+      </article>
+    `;
+  }
+
+  if (version !== renderVersion || !currentProfile)
+    return;
+
+  $("app").innerHTML = html +
+    '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>';
+};
+
+async function logout() {
+  try {
+    await TF.logout();
+    renderVersion++;
+    showLogin();
+  } catch (error) {
+    alert("No se pudo cerrar sesión. Reintentá.");
+  }
+}
+
+async function startTeamFoster() {
+  showLogin();
+
+  try {
+    if (!TF) {
+      throw new Error("Sin conexión");
+    }
+
+    const session = await TF.session();
+
+    if (session) {
+      await loadProfile();
+    }
+
+  } catch (error) {
+    showLogin("No se pudo recuperar la sesión.");
+  }
+}
+
+startTeamFoster();
+</script>
+
+</body>
+</html>
