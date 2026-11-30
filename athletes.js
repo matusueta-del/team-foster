@@ -20,6 +20,19 @@ function athletePanel(athletes, escapeHtml) {
   return `
     <button type="button" class="link" onclick="go(0)">Volver a Inicio</button>
     <h1>Atletas y grupos</h1>
+    <article>
+      <h2>Invitar atleta</h2>
+      <form id="inviteAthleteForm">
+        <p><label>Nombre completo
+          <input name="name" maxlength="120" required>
+        </label></p>
+        <p><label>Correo electrónico
+          <input name="email" type="email" maxlength="254" required>
+        </label></p>
+        <button type="submit" class="primary">Enviar invitación</button>
+        <p role="status" class="muted"></p>
+      </form>
+    </article>
     <div id="athleteDirectory">
       <article>
         <h2>Grupos</h2>

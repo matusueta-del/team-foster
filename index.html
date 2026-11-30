@@ -5,8 +5,8 @@ const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuot
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
-<script src="athletes.js"></script>
+<script src="auth.js?v=invitaciones-1"></script>
+<script src="athletes.js?v=invitaciones-1"></script>
 
 <script>
 const TF = window.TeamFosterAuth;
@@ -361,6 +361,7 @@ render = async function() {
 
   const directory = $("athleteDirectory");
   if (directory) bindAthletePanel(directory, TF);
+  $("inviteAthleteForm")?.addEventListener("submit", submitAthleteInvite);
 };
 
 async function logout() {
@@ -373,12 +374,79 @@ async function logout() {
   }
 }
 
+async function submitAthleteInvite(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = new FormData(form);
+  const button = form.querySelector("button");
+  const status = form.querySelector('[role="status"]');
+  button.disabled = true;
+  status.textContent = "Enviando…";
+
+  try {
+    await TF.inviteAthlete(fields.get("name"), fields.get("email"));
+    if (!form.isConnected) return;
+    await render();
+    const nextForm = $("inviteAthleteForm");
+    if (nextForm) nextForm.querySelector('[role="status"]').textContent = "Invitación enviada.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function showInvitePassword(token) {
+  const athleteId = await TF.acceptInvite(token);
+  $("app").innerHTML = `
+    <article>
+      <h1>Elegí tu contraseña</h1>
+      <form id="invitePasswordForm">
+        <p><label>Contraseña nueva
+          <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+        </label></p>
+        <button type="submit" class="primary">Guardar y entrar</button>
+        <p role="status" class="muted"></p>
+      </form>
+    </article>
+  `;
+  $("invitePasswordForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
+    const password = new FormData(form).get("password");
+    button.disabled = true;
+    try {
+      await TF.setInvitePassword(athleteId, password);
+      await loadProfile();
+    } catch {
+      form.querySelector('[role="status"]').textContent =
+        "No se pudo completar el acceso. Revisá la contraseña y volvé a intentar.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 async function startTeamFoster() {
   showLogin();
 
   try {
     if (!TF) {
       throw new Error("Sin conexión");
+    }
+
+    const inviteUrl = new URL(window.location.href);
+    if (hasInviteFragment || inviteUrl.searchParams.has("invite_token")) {
+      const token = inviteUrl.searchParams.get("invite_token");
+      inviteUrl.searchParams.delete("invite_token");
+      history.replaceState(null, "", inviteUrl);
+      try {
+        await showInvitePassword(token);
+      } catch {
+        showLogin("La invitación no es válida, venció o ya fue usada.");
+      }
+      return;
     }
 
     const session = await TF.session();
