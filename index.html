@@ -158,7 +158,7 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=administracion-1"></script>
+<script src="auth.js?v=administracion-2"></script>
 <script src="athletes.js?v=administracion-1"></script>
 <script src="dues.js?v=3"></script>
 <script src="progress.js?v=6"></script>
@@ -255,7 +255,7 @@ function profileScreen(profile) {
         <p><label>Correo electrónico
           <input type="email" autocomplete="email" value="${safe(profile.accountEmail)}" placeholder="Sin correo" readonly>
         </label></p>
-        <p><label>Alias en el plan<input value="${safe(profile.plan_alias)}" placeholder="Sin alias asignado" readonly></label></p>
+        <p><label>Alias en el plan<input id="profilePlanAlias" value="${safe(profile.plan_alias)}" placeholder="Sin alias asignado" readonly></label></p>
         <button type="submit" class="primary">Guardar datos</button>
         <p role="status" class="muted"></p>
       </form>`],
@@ -314,9 +314,10 @@ function profileScreen(profile) {
         </details>`).join("")}
     </article>
     ${isAdmin(profile) && adminMode ? `
-      <article><h2>Alias en el plan</h2><form id="adminOwnAliasForm">
-        <label>Mi alias<input name="alias" value="${safe(profile.plan_alias)}" maxlength="64"></label>
-        <button type="submit" class="primary">Guardar alias</button>
+      <article><h2>Mi vista Atleta</h2><form id="adminOwnAliasForm">
+        <p><label>Mi alias en el plan<input name="alias" value="${safe(profile.plan_alias)}" maxlength="64"></label></p>
+        <p><label>Mi grupo<select name="group"><option value="">Sin grupo</option>${groupOptions(profile.group_number)}</select></label></p>
+        <button type="submit" class="primary">Guardar datos del plan</button>
         <p role="status" class="muted"></p>
       </form></article>` : ""}
     <button type="button" class="profile-logout" onclick="logout()">
@@ -670,13 +671,21 @@ $("app").addEventListener("submit", async event => {
   event.preventDefault();
   const profile = currentProfile;
   const alias = form.elements.alias.value.trim();
+  const group = form.elements.group.value === "" ? null : Number(form.elements.group.value);
   const status = form.querySelector('[role="status"]');
+  const button = form.querySelector("button");
+  button.disabled = true;
   try {
-    await TF.saveOwnPlanAlias(alias);
+    await TF.saveOwnPlanDetails(alias, group);
     profile.plan_alias = alias;
-    status.textContent = "Alias guardado.";
-  } catch {
-    status.textContent = "No se pudo guardar el alias. Revisá que no esté en uso.";
+    profile.group_number = group;
+    const aliasReadOnly = $("profilePlanAlias");
+    if (aliasReadOnly) aliasReadOnly.value = alias;
+    status.textContent = "Datos del plan guardados.";
+  } catch (error) {
+    status.textContent = error.code === "23505" ? "Ese alias ya está en uso." : "No se pudieron guardar los cambios.";
+  } finally {
+    button.disabled = false;
   }
 });
 $("app").addEventListener("submit", submitWorkout);

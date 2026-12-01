@@ -133,9 +133,9 @@ window.TeamFosterAuth = {
     return data;
   },
 
-  async saveOwnPlanAlias(value) {
+  async saveOwnPlanDetails(alias, group) {
     await this.requireAdmin();
-    const { error } = await db.rpc("admin_set_my_plan_alias", { requested_alias: value });
+    const { error } = await db.rpc("admin_set_my_plan_details", { requested_alias: alias, requested_group: group });
     if (error) throw error;
   },
 
