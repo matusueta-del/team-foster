@@ -24,13 +24,15 @@ function importedDateRange(header, defaultYear) {
   const start = new Date(Date.UTC(year, month - 1, day));
   const endYear = Number(lastMonth) < month ? year + 1 : year;
   const end = new Date(Date.UTC(endYear, Number(lastMonth) - 1, Number(lastDay)));
-  const duration = Math.round((end - start) / 86400000) + 1;
+  const elapsed = Math.round((end - start) / 86400000);
+  const endsAtNextMonday = start.getUTCDay() === 1 && end.getUTCDay() === 1 && [7, 14].includes(elapsed);
+  const duration = endsAtNextMonday ? elapsed : elapsed + 1;
   if (start.getUTCMonth() + 1 !== month || start.getUTCDate() !== day ||
       end.getUTCMonth() + 1 !== Number(lastMonth) || end.getUTCDate() !== Number(lastDay) ||
       ![7, 14].includes(duration)) {
     throw new Error("Revisá las fechas del encabezado. El plan debe abarcar 7 o 14 días.");
   }
-  return { start, end, duration };
+  return { start, end: endsAtNextMonday ? addWorkoutDays(end, -1) : end, duration };
 }
 
 function importPlanText(text, expectedStart, expectedGroup, selectedDuration = 14) {

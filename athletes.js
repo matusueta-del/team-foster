@@ -31,7 +31,6 @@ function athletePanel(athletes, plans, escapeHtml) {
       plan.published_at && plan.starts_on <= today);
     const previous = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
     const paces = { ...previous, ...published?.published_paces, ...published?.published_athlete_paces?.[athlete.id] };
-    const identifier = escapeHtml(athlete.username || athlete.email || athlete.full_name);
     return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <article>
         <h2>Cuenta</h2>
@@ -59,28 +58,15 @@ function athletePanel(athletes, plans, escapeHtml) {
       <article>
         <h2>Cuenta de prueba</h2>
         <p class="muted">${athlete.isTest ? "Esta cuenta está marcada como de prueba." : "Marcá solo las cuentas que usaste para pruebas."}</p>
-        <details>
-          <summary>${athlete.isTest ? "Quitar marca de prueba" : "Marcar como cuenta de prueba"}</summary>
-          <form data-test-account="mark-test" data-next-test="${!athlete.isTest}"
-            data-athlete="${escapeHtml(athlete.id)}" data-identifier="${identifier}">
-            <p><label>Escribí <b>${identifier}</b> para confirmar
-              <input name="confirmation" required autocomplete="off" autocapitalize="none">
-            </label></p>
-            <button type="submit" class="link">Confirmar marca</button>
-            <p role="status" class="muted"></p>
-          </form>
-        </details>
-        ${athlete.isTest ? `<details class="test-delete">
-          <summary>Eliminar cuenta de prueba</summary>
-          <form data-test-account="delete-test" data-athlete="${escapeHtml(athlete.id)}" data-identifier="${identifier}">
-            <p>Se borrarán la cuenta y sus datos asociados de forma permanente.</p>
-            <p><label>Escribí <b>${identifier}</b> para confirmar
-              <input name="confirmation" required autocomplete="off" autocapitalize="none">
-            </label></p>
-            <button type="submit" class="link">Eliminar definitivamente</button>
-            <p role="status" class="muted"></p>
-          </form>
-        </details>` : ""}
+        <form data-test-account="mark-test" data-next-test="${!athlete.isTest}" data-athlete="${escapeHtml(athlete.id)}">
+          <button type="submit" class="link">${athlete.isTest ? "Quitar marca de prueba" : "Marcar como cuenta de prueba"}</button>
+          <p role="status" class="muted"></p>
+        </form>
+        ${athlete.isTest ? `<form class="test-delete" data-test-account="delete-test"
+          data-athlete="${escapeHtml(athlete.id)}" data-name="${escapeHtml(athlete.full_name)}">
+          <button type="submit" class="link">Eliminar cuenta</button>
+          <p role="status" class="muted"></p>
+        </form>` : ""}
       </article>`;
   }
 
@@ -158,23 +144,19 @@ async function submitAthleteAdmin(event) {
 
 async function submitTestAccount(event) {
   const form = event.target;
-  const { testAccount, athlete, identifier } = form.dataset;
+  const { testAccount, athlete, name } = form.dataset;
   if (!testAccount) return;
   event.preventDefault();
 
-  const confirmation = new FormData(form).get("confirmation").trim();
   const status = form.querySelector('[role="status"]');
-  if (confirmation.toLowerCase() !== identifier.trim().toLowerCase()) {
-    status.textContent = "La confirmación no coincide con la cuenta.";
-    return;
-  }
   const deleting = testAccount === "delete-test";
-  if (deleting && !window.confirm("¿Eliminar definitivamente esta cuenta de prueba y sus datos?")) return;
+  if (deleting && !window.confirm(`¿Eliminar definitivamente la cuenta de prueba de ${name}?`)) return;
 
   const button = form.querySelector("button");
   button.disabled = true;
+  status.textContent = deleting ? "Eliminando…" : "Guardando…";
   try {
-    await TF.manualAthlete(testAccount, { id: athlete, confirmation, isTest: form.dataset.nextTest === "true" });
+    await TF.manualAthlete(testAccount, { id: athlete, isTest: form.dataset.nextTest === "true" });
     if (!form.isConnected) return;
     if (deleting) athleteAdminPage = "list";
     await render();
