@@ -83,11 +83,11 @@ function adminPlansScreen(plans, members) {
           <button type="button" class="link" data-parse-plan>Revisar texto</button>
           <p class="muted" role="status" data-import-status></p>
           <div data-import-assignments></div>
-          <div data-plan-import-confirm hidden>
-            <button class="primary" type="submit" value="publish">Confirmar y publicar plan</button>
-            <p role="status" class="muted" data-plan-save-status></p>
-          </div>
         </details>
+        <div data-plan-import-confirm>
+          <button class="primary" type="submit" value="publish">Confirmar y publicar plan</button>
+          <p role="status" class="muted" data-plan-save-status></p>
+        </div>
       </article>
       <article>
         <h2>Ritmos del grupo · min/km</h2>

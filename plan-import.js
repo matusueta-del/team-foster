@@ -213,6 +213,5 @@ function previewPlanImport(form) {
     label.appendChild(select);
     assignments.appendChild(label);
   });
-  form.querySelector("[data-plan-import-confirm]").hidden = false;
   status.textContent = `${parsed.days.length} días preparados. Revisá las distancias y los alias antes de publicar.`;
 }
