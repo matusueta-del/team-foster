@@ -155,7 +155,16 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:#163b48;color:#
 .install-dialog h2{margin-top:0}
 .install-dialog p{line-height:1.45}
 .install-dialog .link{display:block;margin:9px auto 0}
-</style></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="white">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="white" stroke-width="1.8" fill="white">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="white"/></svg></header><main id="app"></main><nav id="nav" hidden></nav><script>
+#screenLock{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:24px;background:#222527;color:#fff;border:1px solid #36393c;border-radius:18px}
+#screenLock::backdrop{background:#111315}
+#screenLock .link{margin-top:12px}
+</style></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="white">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="white" stroke-width="1.8" fill="white">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="white"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
+<dialog id="screenLock" aria-labelledby="screenLockTitle">
+  <h1 id="screenLockTitle">TEAM FOSTER bloqueado</h1>
+  <button type="button" class="primary" data-unlock>Desbloquear</button>
+  <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
+  <p role="status" class="muted"></p>
+</dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
 const installInviteLink = new URL(location.href).searchParams.has("invite_token") ||
   new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
@@ -176,6 +185,7 @@ function go(nextPage) {
 <script src="admin.js?v=4"></script>
 <script src="plan-import.js?v=3"></script>
 <script src="notifications.js?v=1"></script>
+<script src="screen-lock.js?v=1"></script>
 
 <script>
 const TF = window.TeamFosterAuth;
@@ -273,6 +283,10 @@ function profileScreen(profile) {
       ${isAdmin(profile) ? `<div>${ownPlanDetailsForm(profile)}</div>` : ""}`],
     ["Notificaciones", "bell", profileNotifications(profile.notificationPreferences)],
     ["Configurar widget", "layout-grid", '<div class="muted">Muy pronto</div>'],
+    ["Bloqueo de pantalla", "lock", `
+      <p class="muted">Bloquea la app después de 40 segundos sin actividad. Las notificaciones siguen activas.</p>
+      <button type="button" class="primary" id="toggleScreenLock">${screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
+      <p id="screenLockFeedback" role="status" class="muted"></p>`],
     ["Cambiar contraseña", "lock", `
       <form id="profilePasswordForm">
         <p><label>Nueva contraseña
@@ -346,6 +360,7 @@ function showLogin(message = "") {
   clearInterval(profilePaceTimer);
   clearInterval(duesBadgeTimer);
   currentProfile = null;
+  screenLock.useAccount(null);
   originalHeader.hidden = true;
   originalNav.hidden = true;
 
@@ -431,6 +446,7 @@ async function login(event) {
 
 async function loadProfile() {
   currentProfile = await TF.profile();
+  screenLock.useAccount(currentProfile?.mustChangePassword ? null : currentProfile?.id ?? null);
 
   if (!currentProfile) {
     showLogin();
@@ -661,6 +677,8 @@ render = async function() {
     menu.scrollIntoView({ block: "start" });
     menu.querySelector("summary").focus({ preventScroll: true });
   });
+  $("toggleScreenLock")?.addEventListener("click", event =>
+    screenLock.toggle(event.currentTarget, $("screenLockFeedback")));
   $("enableDevicePush")?.addEventListener("click", toggleDevicePush);
   updateDevicePushButton();
   $("profilePasswordForm")?.addEventListener("submit", event => changeProfilePassword(event, p.id));
@@ -947,6 +965,7 @@ async function logout() {
   try {
     await removeDevicePushOnLogout().catch(() => {});
     await TF.logout();
+    if (currentProfile) screenLock.forget(currentProfile.id);
     renderVersion++;
     showLogin();
   } catch (error) {
