@@ -31,6 +31,7 @@ function athletePanel(athletes, plans, escapeHtml) {
       plan.published_at && plan.starts_on <= today);
     const previous = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
     const paces = { ...previous, ...published?.published_paces, ...published?.published_athlete_paces?.[athlete.id] };
+    const identifier = escapeHtml(athlete.username || athlete.email || athlete.full_name);
     return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <article>
         <h2>Cuenta</h2>
@@ -54,7 +55,33 @@ function athletePanel(athletes, plans, escapeHtml) {
         <article><form data-manual-account="reset" data-athlete="${escapeHtml(athlete.id)}">
           <button type="submit" class="link">Generar nueva contraseña temporal</button>
           <p role="status" class="muted"></p><div data-temporary-credentials role="status" hidden></div>
-        </form></article>` : ""}`;
+        </form></article>` : ""}
+      <article>
+        <h2>Cuenta de prueba</h2>
+        <p class="muted">${athlete.isTest ? "Esta cuenta está marcada como de prueba." : "Marcá solo las cuentas que usaste para pruebas."}</p>
+        <details>
+          <summary>${athlete.isTest ? "Quitar marca de prueba" : "Marcar como cuenta de prueba"}</summary>
+          <form data-test-account="mark-test" data-next-test="${!athlete.isTest}"
+            data-athlete="${escapeHtml(athlete.id)}" data-identifier="${identifier}">
+            <p><label>Escribí <b>${identifier}</b> para confirmar
+              <input name="confirmation" required autocomplete="off" autocapitalize="none">
+            </label></p>
+            <button type="submit" class="link">Confirmar marca</button>
+            <p role="status" class="muted"></p>
+          </form>
+        </details>
+        ${athlete.isTest ? `<details class="test-delete">
+          <summary>Eliminar cuenta de prueba</summary>
+          <form data-test-account="delete-test" data-athlete="${escapeHtml(athlete.id)}" data-identifier="${identifier}">
+            <p>Se borrarán la cuenta y sus datos asociados de forma permanente.</p>
+            <p><label>Escribí <b>${identifier}</b> para confirmar
+              <input name="confirmation" required autocomplete="off" autocapitalize="none">
+            </label></p>
+            <button type="submit" class="link">Eliminar definitivamente</button>
+            <p role="status" class="muted"></p>
+          </form>
+        </details>` : ""}
+      </article>`;
   }
 
   return `
@@ -70,7 +97,7 @@ function athletePanel(athletes, plans, escapeHtml) {
       ${athletes.map(item => `<button type="button" class="row admin-list-button" data-athlete-admin="${escapeHtml(item.id)}"
         data-athlete-name="${escapeHtml(item.full_name)}" data-athlete-group="${escapeHtml(item.group_number)}">
         <span><b>${escapeHtml(item.full_name)}</b><br><small>${escapeHtml(groupName(item.group_number))} ·
-          ${item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}</small></span>
+          ${item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}${item.isTest ? " · Prueba" : ""}</small></span>
         <span class="cyan">Editar ›</span>
       </button>`).join("")}
       <p id="adminAthletesEmpty" class="muted" ${athletes.length ? "hidden" : ""}>No hay atletas para esta búsqueda.</p>
@@ -124,6 +151,35 @@ async function submitAthleteAdmin(event) {
   } catch (error) {
     status.textContent = manualAccount ? error.message : error.code === "23505" ? "Ese alias ya está en uso en el grupo."
       : "No se pudieron guardar los cambios. Reintentá."
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function submitTestAccount(event) {
+  const form = event.target;
+  const { testAccount, athlete, identifier } = form.dataset;
+  if (!testAccount) return;
+  event.preventDefault();
+
+  const confirmation = new FormData(form).get("confirmation").trim();
+  const status = form.querySelector('[role="status"]');
+  if (confirmation.toLowerCase() !== identifier.trim().toLowerCase()) {
+    status.textContent = "La confirmación no coincide con la cuenta.";
+    return;
+  }
+  const deleting = testAccount === "delete-test";
+  if (deleting && !window.confirm("¿Eliminar definitivamente esta cuenta de prueba y sus datos?")) return;
+
+  const button = form.querySelector("button");
+  button.disabled = true;
+  try {
+    await TF.manualAthlete(testAccount, { id: athlete, confirmation, isTest: form.dataset.nextTest === "true" });
+    if (!form.isConnected) return;
+    if (deleting) athleteAdminPage = "list";
+    await render();
+  } catch (error) {
+    status.textContent = error.message || "No se pudo completar la operación.";
   } finally {
     button.disabled = false;
   }

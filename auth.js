@@ -230,7 +230,13 @@ window.TeamFosterAuth = {
   async athletes() {
     await this.requireAdmin();
     const athletes = [];
-    const contacts = new Map((await this.adminAthleteDetails()).map(contact => [contact.id, contact]));
+    const [contactRows, testAccounts] = await Promise.all([
+      this.adminAthleteDetails(),
+      db.rpc("admin_athlete_test_accounts")
+    ]);
+    if (testAccounts.error) throw testAccounts.error;
+    const contacts = new Map(contactRows.map(contact => [contact.id, contact]));
+    const testIds = new Set(testAccounts.data);
     const batchSize = 100;
     for (let offset = 0; ; offset += batchSize) {
       const { data, error } = await db
@@ -242,7 +248,7 @@ window.TeamFosterAuth = {
         .range(offset, offset + batchSize - 1);
 
       if (error) throw error;
-      athletes.push(...data.map(athlete => ({ ...athlete, ...contacts.get(athlete.id) })));
+      athletes.push(...data.map(athlete => ({ ...athlete, ...contacts.get(athlete.id), isTest: testIds.has(athlete.id) })));
       if (data.length < batchSize) return athletes;
     }
   },

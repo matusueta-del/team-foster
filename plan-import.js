@@ -12,33 +12,76 @@ function estimatedPlanDistance(lines) {
   return Math.round(distance * 100) / 100;
 }
 
-function importPlanText(text, expectedStart, expectedGroup) {
-  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const headerPattern = /^semana\s+del\s+(\d{1,2})(?:\/(\d{1,2}))?\s+(?:al|a)\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*$/i;
-  const headers = lines.map(line => line.match(headerPattern)).filter(Boolean);
-  if (headers.length !== 1) throw new Error("Pegá un plan completo por vez, desde su encabezado «Semana del…».");
-  const [, firstDay, firstMonth, lastDay, lastMonth, explicitYear] = headers[0];
-  const year = Number(explicitYear || expectedStart.slice(0, 4));
+const importedPlanHeader = /^(?:(?:semanas?|quincena|plan)\s+)?del\s+(\d{1,2})(?:\s*\/\s*(\d{1,2}))?\s+(?:al|a)\s+(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?\s*[.:]?$/i;
+const importedDayPrefix = /^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?=$|[\s:–—-])\s*[:–—-]?\s*(.*)$/i;
+const importedWeekPrefix = /^semana\s*([12])\b\s*[:–—-]?\s*(.*)$/i;
+
+function importedDateRange(header, defaultYear) {
+  const [, firstDay, firstMonth, lastDay, lastMonth, explicitYear] = header;
+  const year = Number(explicitYear || defaultYear);
   const month = Number(firstMonth || lastMonth);
   const day = Number(firstDay);
   const start = new Date(Date.UTC(year, month - 1, day));
   const endYear = Number(lastMonth) < month ? year + 1 : year;
   const end = new Date(Date.UTC(endYear, Number(lastMonth) - 1, Number(lastDay)));
   const duration = Math.round((end - start) / 86400000) + 1;
-  const key = workoutDateKey(start);
   if (start.getUTCMonth() + 1 !== month || start.getUTCDate() !== day ||
       end.getUTCMonth() + 1 !== Number(lastMonth) || end.getUTCDate() !== Number(lastDay) ||
       ![7, 14].includes(duration)) {
     throw new Error("Revisá las fechas del encabezado. El plan debe abarcar 7 o 14 días.");
   }
+  return { start, end, duration };
+}
+
+function importPlanText(text, expectedStart, expectedGroup, selectedDuration = 14) {
+  const dateLines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const headers = dateLines.flatMap((line, index) => {
+    const match = line.match(importedPlanHeader);
+    return match ? [{ match, index }] : [];
+  });
+  const ranges = headers.map(({ match }, index) => {
+    const first = headers[0].match;
+    const defaultYear = Number(first[5] || expectedStart.slice(0, 4));
+    const firstMonth = Number(first[2] || first[4]);
+    return importedDateRange(match, defaultYear + (index && Number(match[2] || match[4]) < firstMonth ? 1 : 0));
+  });
+  if (ranges.length > 2 || (ranges.length === 2 && (
+    ranges.some(range => range.duration !== 7) ||
+    workoutDateKey(addWorkoutDays(ranges[0].end, 1)) !== workoutDateKey(ranges[1].start)
+  ))) throw new Error("Encontré planes de distintas fechas. Pegá una quincena o dos semanas consecutivas del mismo grupo.");
+
+  const start = ranges[0]?.start ?? new Date(expectedStart + "T00:00:00Z");
+  const key = workoutDateKey(start);
   if (key !== expectedStart) throw new Error("Este plan empieza el " + key.split("-").reverse().join("/") +
     ". Seleccioná esa fecha en Planes y volvé a pegar el texto.");
   if (start.getUTCDay() !== 1) throw new Error("El plan copiado debe comenzar un lunes.");
-  const group = lines.map(line => normalizePlanLabel(line).match(/^grupo\s+(iniciacion|[1-6])(?:\b|\s)/)).find(Boolean);
-  if (group && (group[1] === "iniciacion" ? 0 : Number(group[1])) !== expectedGroup) {
-    throw new Error("El grupo del texto no coincide con el grupo abierto.");
+
+  const groups = dateLines.flatMap(line => {
+    const group = normalizePlanLabel(line).match(/^grupo\s+(iniciacion|[1-6])(?:\b|\s)/);
+    return group ? [group[1] === "iniciacion" ? 0 : Number(group[1])] : [];
+  });
+  if (groups.some(group => group !== expectedGroup)) throw new Error("El grupo del texto no coincide con el grupo abierto.");
+
+  if (ranges.length === 2) {
+    const first = parsePlanDays(dateLines.slice(0, headers[1].index), 7, 0);
+    const second = parsePlanDays(dateLines.slice(headers[1].index), 7, 1);
+    return { duration: 14, days: [...first.days, ...second.days],
+      assignments: [...first.assignments, ...second.assignments] };
   }
 
+  const mentionsSecondWeek = dateLines.some(line => /\bsemana\s*2\b/i.test(line));
+  const duration = ranges[0]?.duration ?? (mentionsSecondWeek || selectedDuration === 14 ? 14 : 7);
+  if (duration === 7 && mentionsSecondWeek) {
+    throw new Error("El encabezado abarca una semana, pero el texto incluye Semana 2. Revisá las fechas.");
+  }
+  return { duration, ...parsePlanDays(dateLines, duration) };
+}
+
+function parsePlanDays(dateLines, duration, weekOffset = 0) {
+  // A second explicit day/week marker also starts a block when pasted on the same line.
+  const lines = dateLines.flatMap(line => line
+    .replace(/\s+(?=(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s*[:–—-]\s*|\s+)semana\s*[12]\b)/giu, "\n")
+    .split("\n"));
   const days = new Map();
   const assignments = [];
   let weekday = -1;
@@ -58,55 +101,72 @@ function importPlanText(text, expectedStart, expectedGroup) {
         assignments.push({ alias, paces: { ccs, ccm, ccr } }));
       continue;
     }
-    const dayIndex = importedPlanWeekdays.indexOf(normalized.replace(/:$/, ""));
-    if (dayIndex !== -1) {
-      weekday = dayIndex;
-      if (days.has(weekday)) throw new Error("El texto repite " + line + ". Pegá un solo plan.");
-      days.set(weekday, []);
+    const dayHeading = line.match(importedDayPrefix);
+    if (dayHeading) {
+      weekday = importedPlanWeekdays.indexOf(normalizePlanLabel(dayHeading[1]));
+      const blocks = days.get(weekday) ?? [];
+      blocks.push(dayHeading[2] ? [dayHeading[2]] : []);
+      days.set(weekday, blocks);
     } else if (weekday !== -1) {
-      days.get(weekday).push(line);
+      days.get(weekday).at(-1).push(line);
     }
   }
 
   const result = [];
-  for (const [index, block] of days) {
-    const sections = [[], []];
-    const prefix = [];
-    let sharedNotes = [];
-    let week = null;
-    let hasMarkers = false;
-    for (const line of block) {
-      const marker = normalizePlanLabel(line).match(/^semana\s*([12])\s*:?$/);
-      if (marker) {
-        hasMarkers = true;
-        week = Number(marker[1]) - 1;
-      } else if (/^\d+\s*\/\s*\d+(?:\s+.*)?$/.test(line)) {
-        sharedNotes.push(line);
-      } else if (sharedNotes.length) {
-        sharedNotes.push(line);
-      } else if (week == null) {
-        prefix.push(line);
-      } else {
-        sections[week].push(line);
+  for (const [index, blocks] of days) {
+    const sessions = new Map();
+    for (const block of blocks) {
+      const sections = new Map();
+      const prefix = [];
+      const notes = [];
+      let week = null;
+      let readingNotes = false;
+      for (const line of block) {
+        const marker = line.match(importedWeekPrefix);
+        if (marker) {
+          week = duration === 7 ? 0 : Number(marker[1]) - 1;
+          if (sections.has(week)) throw new Error("Se repite el mismo día en Semana " + marker[1] + ".");
+          sections.set(week, marker[2] ? [marker[2]] : []);
+          readingNotes = false;
+        } else if (/^\d+\s*\/\s*\d+(?:\s+.*)?$/.test(line) || readingNotes) {
+          notes.push(line);
+          readingNotes = true;
+        } else if (week == null) {
+          prefix.push(line);
+        } else {
+          sections.get(week).push(line);
+        }
+      }
+      if (blocks.length > 1 && prefix.length && !sections.size) {
+        throw new Error("Hay un día repetido sin número de semana. Agregá «Semana 1» o «Semana 2».");
+      }
+      const explicitWeeks = sections.size > 0;
+      if (!explicitWeeks) {
+        for (let week = 0; week < duration / 7; week++) sections.set(week, []);
+      }
+      for (const [week, section] of sections) {
+        if (explicitWeeks && !section.length) continue;
+        const parts = [...prefix, ...section];
+        if (!parts.length) continue;
+        if (sessions.has(week)) throw new Error("Se repite el mismo día en Semana " + (week + 1 + weekOffset) + ".");
+        sessions.set(week, { parts, notes });
       }
     }
-    const copies = duration / 7;
-    for (let i = 0; i < copies; i++) {
-      const parts = hasMarkers ? (sections[i].length ? [...prefix, ...sections[i]] : []) : prefix;
-      if (!parts.length) continue;
+    for (const [week, { parts, notes }] of sessions) {
       const isRest = parts.every(line => /^descanso[.!]?$/i.test(line));
       const workout = parts.join("\n");
       const title = isRest ? "Descanso"
         : /\d+\s*[x×]\s*\d+/.test(workout) ? "Series"
         : /\b(?:reg|regenerativ[oa])\b/i.test(workout) ? "Regenerativo"
         : /\b(?:CCS|CCM|CCR)\b/i.test(workout) ? "Carrera continua" : "Entrenamiento";
-      result.push({ day_index: index + i * 7, title, is_rest: isRest,
-        description: isRest ? null : [...parts, ...sharedNotes].join("\n"),
+      result.push({ day_index: index + (week + weekOffset) * 7, title, is_rest: isRest,
+        description: isRest ? null : [...parts, ...notes].join("\n"),
         planned_km: isRest ? null : estimatedPlanDistance(parts) });
     }
   }
+
   if (!result.length) throw new Error("No encontré días y entrenamientos en el texto.");
-  return { duration, days: result.sort((a, b) => a.day_index - b.day_index), assignments };
+  return { days: result.sort((a, b) => a.day_index - b.day_index), assignments };
 }
 
 function previewPlanImport(form) {
@@ -114,7 +174,8 @@ function previewPlanImport(form) {
   const assignments = form.querySelector("[data-import-assignments]");
   let parsed;
   try {
-    parsed = importPlanText(form.querySelector("[data-plan-import-text]").value, planAdminStart, planAdminGroup);
+    parsed = importPlanText(form.querySelector("[data-plan-import-text]").value, planAdminStart, planAdminGroup,
+      Number(form.elements.duration.value));
   } catch (error) {
     status.textContent = error.message;
     return;
