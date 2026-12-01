@@ -34,6 +34,13 @@ function athletePanel(athletes, plans, escapeHtml) {
     if (athlete.selfAdmin) return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <p class="muted">Tu cuenta · Administrador y atleta</p>
       <article><h2>Mis datos del plan</h2>${ownPlanDetailsForm(athlete)}</article>
+      <article><h2>Cuota</h2>
+        <form data-dues-action="exemption" data-athlete="${escapeHtml(athlete.id)}">
+          <p><label class="admin-check"><input type="checkbox" name="exempt" ${athlete.dues_exempt ? "checked" : ""}> Liberado de cuota</label></p>
+          <button type="submit" class="primary">Guardar estado de cuota</button>
+          <p role="status" class="muted" hidden></p>
+        </form>
+      </article>
       <article><h2>Ritmos del plan vigente</h2><div class="grid">
         ${["ccs", "ccm", "ccr"].map(key => `<div><small>${key.toUpperCase()}</small>
           <b>${escapeHtml(paces[key] || "—")}</b><small>min/km</small></div>`).join("")}
