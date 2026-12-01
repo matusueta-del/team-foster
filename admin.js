@@ -83,6 +83,10 @@ function adminPlansScreen(plans, members) {
           <button type="button" class="link" data-parse-plan>Revisar texto</button>
           <p class="muted" role="status" data-import-status></p>
           <div data-import-assignments></div>
+          <div data-plan-import-confirm hidden>
+            <button class="primary" type="submit" value="publish">Confirmar y publicar plan</button>
+            <p role="status" class="muted" data-plan-save-status></p>
+          </div>
         </details>
       </article>
       <article>
@@ -120,7 +124,7 @@ function adminPlansScreen(plans, members) {
         }).join("")}</article>`).join("")}
       <button class="link" type="submit" value="draft">Guardar borrador</button>
       <button class="primary" type="submit" value="publish">${plan?.published_at ? "Publicar cambios" : "Publicar plan"}</button>
-      <p role="status" class="muted"></p>
+      <p role="status" class="muted" data-plan-save-status></p>
     </form>
     ${plan && plan.id === latest?.id ? `<article class="test-delete" data-plan-removal>
       <button type="button" class="link" data-remove-latest-plan="${safe(plan.id)}"
@@ -144,7 +148,8 @@ async function submitAdminPlan(event) {
   if (form.id !== "adminPlanForm") return;
   event.preventDefault();
   const publish = event.submitter?.value === "publish";
-  const status = form.querySelector('[role="status"]');
+  const status = event.submitter?.closest("[data-plan-import-confirm]")?.querySelector("[data-plan-save-status]")
+    ?? form.querySelector(":scope > [data-plan-save-status]");
   const duration = Number(form.elements.duration.value);
   const days = [...form.querySelectorAll("[data-index]")].filter(row => Number(row.dataset.index) < duration).flatMap(row => {
     const rest = row.querySelector('[name="rest"]').checked;
