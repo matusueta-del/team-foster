@@ -1,4 +1,13 @@
 const firstDuesMonth = "2026-08";
+const settledDuesThrough = "2026-10";
+
+function duesByMonth(payments) {
+  const byMonth = new Map(payments.map(payment => [payment.period.slice(0, 7), payment]));
+  for (const month of duesMonths(settledDuesThrough)) {
+    byMonth.set(month, { ...byMonth.get(month), paid: true });
+  }
+  return byMonth;
+}
 const duesMoney = new Intl.NumberFormat("es-AR", {
   style: "currency", currency: "ARS", maximumFractionDigits: 2, minimumFractionDigits: 0
 });
@@ -39,8 +48,8 @@ function duesState(payment) {
 }
 
 function duesPaymentAction(payment, month) {
-  if (!payment || payment.paid) return "";
-  if (payment.reported_at) {
+  if (payment?.paid) return "";
+  if (payment?.reported_at) {
     return '<p class="muted">Informaste el pago. Está pendiente de confirmación.</p>';
   }
   return `
@@ -57,14 +66,14 @@ function athleteDuesScreen({ exempt, payments }) {
   const months = duesMonths(currentDuesMonth());
   const [currentMonth, ...history] = months;
   if (!currentMonth) return title + '<article>Sin cuotas registradas.</article>';
-  const byMonth = new Map(payments.map(payment => [payment.period.slice(0, 7), payment]));
+  const byMonth = duesByMonth(payments);
   const current = byMonth.get(currentMonth);
 
   return title + `
     <article>
       <small>CUOTA DEL MES</small>
       <div class="row"><h2>${duesMonthName(currentMonth)}</h2>${duesState(current)}</div>
-      ${current ? `<p class="metric dues-amount">${duesMoney.format(current.amount)}</p>` : ""}
+      ${current?.amount != null ? `<p class="metric dues-amount">${duesMoney.format(current.amount)}</p>` : ""}
       ${duesPaymentAction(current, currentMonth)}
     </article>
     ${history.length ? `<h2>Historial</h2><article class="dues-history">
@@ -72,9 +81,9 @@ function athleteDuesScreen({ exempt, payments }) {
         const payment = byMonth.get(month);
         const summary = `
           <span><b>${duesMonthName(month)}</b>
-            ${payment ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
+            ${payment?.amount != null ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
           ${duesState(payment)}`;
-        return payment && !payment.paid
+        return !payment?.paid
           ? `<details><summary class="row">${summary}</summary>${duesPaymentAction(payment, month)}</details>`
           : `<div class="row">${summary}</div>`;
       }).join("")}
@@ -91,6 +100,7 @@ function adminDuesDirectory(athletes, payments) {
   const byId = new Map(payments.map(payment => [payment.athlete_id, payment]));
   const stateFor = athlete => {
     if (athlete.dues_exempt) return "Liberado";
+    if (adminDuesMonth <= settledDuesThrough) return "Pagada";
     const payment = byId.get(athlete.id);
     return !payment ? "Sin registrar" : payment.paid ? "Pagada" : payment.reported_at ? "En revisión" : "Pendiente";
   };
@@ -146,11 +156,11 @@ function bindAdminDues() {
     history.textContent = "Cargando historial…";
     try {
       const { exempt, payments } = await TF.adminAthleteDetails(row.dataset.duesAthlete);
-      const byMonth = new Map(payments.map(payment => [payment.period.slice(0, 7), payment]));
+      const byMonth = duesByMonth(payments);
       history.innerHTML = exempt ? "<p>Liberado de cuota</p>"
         : duesMonths(currentDuesMonth()).map(month => {
           const payment = byMonth.get(month);
-          return `<div class="row"><span>${duesMonthName(month)}${payment ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
+          return `<div class="row"><span>${duesMonthName(month)}${payment?.amount != null ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
             ${duesState(payment)}</div>`;
         }).join("");
     } catch {
@@ -161,7 +171,8 @@ function bindAdminDues() {
   filter();
 }
 
-function adminDuesScreen({ reports, rate }, athletes, payments) {
+function adminDuesScreen({ reports, rate }, directory) {
+  reports = reports.filter(report => report.month_key > settledDuesThrough);
   return `
     <h1>Cuotas</h1>
     <h2>Pagos por confirmar${reports.length ? ` (${reports.length})` : ""}</h2>
@@ -169,13 +180,13 @@ function adminDuesScreen({ reports, rate }, athletes, payments) {
       <article>
         <p class="cyan"><b>Nuevo pago informado</b></p>
         <h2>${safe(report.full_name)}</h2>
-        <div class="row"><small>${duesMonthName(report.month_key)}</small><b>${duesMoney.format(report.amount)}</b></div>
+        <div class="row"><small>${duesMonthName(report.month_key)}</small><b>${report.amount == null ? "Importe sin configurar" : duesMoney.format(report.amount)}</b></div>
         <form data-dues-action="confirm" data-athlete="${safe(report.athlete_id)}" data-month="${safe(report.month_key)}">
           <button class="primary" type="submit">Confirmar pago</button>
           <p class="muted" role="status" hidden></p>
         </form>
       </article>`).join("") || '<article class="muted">No hay pagos por confirmar.</article>'}
-    ${adminDuesDirectory(athletes, payments)}
+    ${directory}
     <article>
       <h2>Modificar importe de la cuota</h2>
       <p class="muted">Importe vigente: ${rate == null ? "Sin configurar" : duesMoney.format(rate)}</p>

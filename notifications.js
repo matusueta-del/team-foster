@@ -8,11 +8,29 @@ async function getDeviceSubscription() {
   return registration?.pushManager.getSubscription() ?? null;
 }
 
+let pushSetup;
+
+function prepareDevicePush() {
+  if (!pushSetup) {
+    pushSetup = Promise.all([
+      TF.devicePush("publicKey"),
+      navigator.serviceWorker.register("push-worker.js").then(() => navigator.serviceWorker.ready)
+    ]).catch(error => {
+      pushSetup = null;
+      throw error;
+    });
+  }
+  return pushSetup;
+}
+
 async function updateDevicePushButton() {
   const button = $("enableDevicePush");
-  if (!button) return;
+  if (!button || !localPushSupported()) return;
   try {
     const subscription = await getDeviceSubscription();
+    if (!subscription && Notification.permission !== "denied") {
+      prepareDevicePush().catch(() => {});
+    }
     if (button.isConnected) button.textContent = subscription ? "Desactivar avisos en este dispositivo" : "Activar avisos en este dispositivo";
   } catch {
     // The click handler can retry if a browser denies subscription inspection.
@@ -41,9 +59,10 @@ async function toggleDevicePush(event) {
       status.textContent = "Habilitá las notificaciones en los ajustes del dispositivo.";
       return;
     }
-    const { publicKey } = await TF.devicePush("publicKey");
-    await navigator.serviceWorker.register("push-worker.js");
-    const registration = await navigator.serviceWorker.ready;
+    const [{ publicKey }, registration] = await prepareDevicePush();
+    if (typeof publicKey !== "string" || !/^[A-Za-z0-9_-]{87}$/.test(publicKey)) {
+      throw new Error("Clave de avisos no disponible");
+    }
     const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, "+").replace(/_/g, "/")),
       value => value.charCodeAt(0));
     const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
@@ -54,8 +73,10 @@ async function toggleDevicePush(event) {
       throw error;
     }
     status.textContent = "Avisos activados en este dispositivo.";
-  } catch {
-    status.textContent = "No se pudieron configurar los avisos. Reintentá.";
+  } catch (error) {
+    status.textContent = error.name === "NotAllowedError"
+      ? "El dispositivo rechazó los avisos. Revisá los permisos de TEAM FOSTER en Ajustes."
+      : error.message || "No se pudieron configurar los avisos. Reintentá.";
   } finally {
     button.disabled = false;
     updateDevicePushButton();

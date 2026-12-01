@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111315"><link rel="manifest" href="manifest.json?v=2"><link rel="apple-touch-icon" href="icon.png"><title>TEAM FOSTER</title><style>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#111315"><link rel="manifest" href="manifest.json?v=2"><link rel="apple-touch-icon" href="icon.png"><title>TEAM FOSTER</title><style>
 *{box-sizing:border-box}body{margin:0;background:#111315;color:#fff;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main,header{max-width:540px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #36393c}small,.muted{color:#a0a5a8}b,strong{font-weight:700}.cyan{color:#00bfff}h1{font-size:26px;margin:12px 0 20px}h2{font-size:17px}h3{font-size:14px;margin:0}article{background:#222527;border-radius:18px;padding:18px;margin:14px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.metric{font-size:32px;font-weight:800;color:#00bfff}.line{border-top:1px solid #36393c;margin:15px 0}.days,.tabs{display:flex;gap:6px}.days button,.tabs button{flex:1;padding:10px 3px;background:#222527;color:white;border:0;border-radius:10px}.days button.on,.tabs button.on,button.primary{background:#00bfff;color:#111315}button{font:inherit;cursor:pointer}button.primary{width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;margin-top:12px}.bar{display:flex;height:24px;border-radius:6px;overflow:hidden;margin:20px 0}.bar span{display:grid;place-items:center;font-size:11px;font-weight:bold}.avatar{background:#163b48;color:#00bfff;border-radius:50%;display:grid;place-items:center;width:38px;height:38px;font-weight:bold}.center{text-align:center}.bigavatar{width:84px;height:84px;font-size:28px;margin:auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.grid>div{background:#111315;border-radius:10px;padding:12px 4px}.grid b{display:block;color:#00bfff;font-size:23px}.timeline{border-left:2px solid #13546c;padding-left:15px;margin:18px 0}.timeline .row{margin:18px 0}.graph{height:90px;display:flex;align-items:end;gap:5px;margin:15px 0}.graph i{background:#00bfff;flex:1;border-radius:3px 3px 0 0}.graph em{background:#13546c;flex:.5;height:10px}.chart{display:flex;height:120px;align-items:end;gap:8px}.chart>div{flex:1;text-align:center}.chart i{display:block;background:#41484d;border-radius:5px 5px 0 0;position:relative;overflow:hidden}.chart i span{position:absolute;bottom:0;left:0;right:0;background:#00bfff}nav{position:fixed;bottom:0;left:0;right:0;background:#111315;border-top:1px solid #36393c;display:flex;justify-content:center;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:2}nav button{width:20%;max-width:108px;background:none;border:0;color:#999;font-size:11px}nav svg{display:block;margin:0 auto 5px;width:24px;height:24px}nav button.on{color:#00bfff}main{padding-bottom:110px}.progress{height:8px;background:#41484d;border-radius:8px;overflow:hidden}.progress i{display:block;height:100%;background:#00bfff}.tag{font-size:11px;color:#a0a5a8}.demo{font-size:11px;color:#a0a5a8;text-align:center;margin-top:20px}input{background:#111315;border:1px solid #41484d;color:white;padding:12px;border-radius:8px;width:100%}button.link{background:none;border:0;color:#00bfff;padding:8px}.option{background:#111315;padding:15px;border-radius:12px;margin:12px 0}
 [hidden]{display:none!important}
 .profile-header-name,.profile-account{min-width:0;overflow-wrap:anywhere;text-align:right}
@@ -158,6 +158,23 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:#163b48;color:#
 #screenLock{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:24px;background:#222527;color:#fff;border:1px solid #36393c;border-radius:18px}
 #screenLock::backdrop{background:#111315}
 #screenLock .link{margin-top:12px}
+input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (display-mode:standalone){body{touch-action:pan-x pan-y}button,a{touch-action:manipulation}}
+.plan-load{background:#18252b;border:1px solid #28424e}
+.plan-load h2{margin-top:0}
+.plan-load-total{font-size:28px;color:#00bfff;font-weight:800}
+.plan-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.plan-bars button{display:grid;justify-items:center;gap:5px;min-width:0;padding:5px 0;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit}
+.plan-bars button[aria-pressed=true]{border-color:#00bfff;background:#102129}
+.plan-bars .plantick{width:66%;height:73px;display:flex;align-items:end;background:#10191e;border-radius:5px;overflow:hidden}
+.plantick i{background:#00bfff;width:100%;height:var(--load);border-radius:5px 5px 0 0}
+.plan-bars small{font-size:11px}
+.plan-load-table{display:grid;gap:8px}
+.plan-load-table button{width:100%;text-align:left;border:0;border-radius:10px;padding:10px;background:#18252b;color:inherit}
+.plan-load-table button[aria-pressed=true]{outline:1px solid #00bfff}
+.plan-load-table .progress{margin-top:7px}
+.plan-day-title{margin:16px 0 5px}
 </style></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="white">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="white" stroke-width="1.8" fill="white">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="white"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <h1 id="screenLockTitle">TEAM FOSTER bloqueado</h1>
@@ -178,13 +195,13 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=administracion-5"></script>
+<script src="auth.js?v=20261201"></script>
 <script src="athletes.js?v=administracion-5"></script>
-<script src="dues.js?v=3"></script>
-<script src="progress.js?v=6"></script>
-<script src="admin.js?v=6"></script>
+<script src="dues.js?v=20261201"></script>
+<script src="progress.js?v=20261201"></script>
+<script src="admin.js?v=20261201"></script>
 <script src="plan-import.js?v=5"></script>
-<script src="notifications.js?v=1"></script>
+<script src="notifications.js?v=20261201"></script>
 <script src="screen-lock.js?v=1"></script>
 
 <script>
@@ -401,6 +418,7 @@ function showLogin(message = "") {
           Iniciar sesión
         </button>
 
+        <button id="forgotPassword" type="button" class="link">Olvidé mi contraseña</button>
         <p id="loginError"
           style="color:#ff8080;text-align:center"
           role="alert">${safe(message)}</p>
@@ -413,6 +431,37 @@ function showLogin(message = "") {
   `;
 
   $("loginForm").addEventListener("submit", login);
+  $("forgotPassword").addEventListener("click", () => showPasswordResetRequest($("loginEmail").value));
+}
+
+function showPasswordResetRequest(identifier) {
+  $("app").innerHTML = `<article>
+    <h1>Recuperar contraseña</h1>
+    <form id="resetRequest">
+      <label>Correo de tu cuenta<input name="email" type="email" autocomplete="email"
+        value="${safe(identifier.includes("@") ? identifier : "")}" required></label>
+      <button class="primary" type="submit">Enviar enlace</button>
+      <p role="status" class="muted"></p>
+    </form>
+    <button class="link" type="button" id="backToLogin">Volver al inicio de sesión</button>
+    <p class="muted">Si entrás con un usuario sin correo, pedile al administrador que restablezca el acceso.</p>
+  </article>`;
+  $("backToLogin").addEventListener("click", () => showLogin());
+  $("resetRequest").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
+    const status = form.querySelector('[role="status"]');
+    button.disabled = true;
+    try {
+      await TF.requestPasswordReset(form.elements.email.value);
+      status.textContent = "Si el correo corresponde a una cuenta, vas a recibir un enlace.";
+    } catch {
+      status.textContent = "No pudimos solicitar el enlace. Esperá un momento y volvé a intentar.";
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 function togglePassword() {
@@ -580,7 +629,7 @@ render = async function() {
       ]);
       const current = dues?.payments.find(payment => payment.period.slice(0, 7) === currentDuesMonth());
       html = athleteHomeScreen(p, workouts, today, workoutDateKey(end),
-        !!current && !dues.exempt && !current.paid && !current.reported_at, planNotice, paces);
+        !dues.exempt && !current?.paid && !current?.reported_at, planNotice, paces);
     }
 
     if (selectedPage === 1) {
@@ -621,10 +670,11 @@ render = async function() {
       html = athletePanel(roster, plans, safe);
     }
     if (selectedPage === 6) {
-      const [overview, athletes, payments] = await Promise.all([
-        TF.adminDues(), TF.athletes(), TF.adminAthleteDetails(null, adminDuesMonth)
-      ]);
-      html = adminDuesScreen(overview, athletes, payments);
+      const overview = await TF.adminDues();
+      const directory = await Promise.all([TF.athletes(), TF.adminAthleteDetails(null, adminDuesMonth)])
+        .then(([athletes, payments]) => adminDuesDirectory(athletes, payments))
+        .catch(() => '<article><p>No se pudo cargar el listado de atletas.</p><button class="link" type="button" onclick="render()">Reintentar</button></article>');
+      html = adminDuesScreen(overview, directory);
     }
     if (selectedPage === 7) {
       const [plans, members] = await Promise.all([
@@ -995,14 +1045,16 @@ async function submitAthleteInvite(event) {
   }
 }
 
-async function showInvitePassword(token) {
-  const athleteId = await TF.acceptInvite(token);
+function showAccessPassword(accountId, recovering = false) {
   $("app").innerHTML = `
     <article>
-      <h1>Elegí tu contraseña</h1>
+      <h1>${recovering ? "Restablecer contraseña" : "Elegí tu contraseña"}</h1>
       <form id="invitePasswordForm">
         <p><label>Contraseña nueva
           <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+        </label></p>
+        <p><label>Confirmá tu contraseña
+          <input name="confirmation" type="password" autocomplete="new-password" minlength="8" required>
         </label></p>
         <button type="submit" class="primary">Guardar y entrar</button>
         <p role="status" class="muted"></p>
@@ -1013,10 +1065,17 @@ async function showInvitePassword(token) {
     event.preventDefault();
     const form = event.currentTarget;
     const button = form.querySelector("button");
-    const password = new FormData(form).get("password");
+    const password = form.elements.password.value;
+    const status = form.querySelector('[role="status"]');
+    if (password !== form.elements.confirmation.value) {
+      status.textContent = "Las contraseñas no coinciden.";
+      form.elements.confirmation.focus();
+      return;
+    }
     button.disabled = true;
     try {
-      await TF.setInvitePassword(athleteId, password);
+      if (recovering) await TF.changePassword(accountId, password);
+      else await TF.setInvitePassword(accountId, password);
       await loadProfile();
     } catch {
       form.querySelector('[role="status"]').textContent =
@@ -1035,13 +1094,22 @@ async function startTeamFoster() {
       throw new Error("Sin conexión");
     }
 
+    if (hasRecoveryFragment) {
+      try {
+        showAccessPassword(await TF.acceptRecovery(), true);
+      } catch {
+        showLogin("El enlace de recuperación no es válido o venció.");
+      }
+      return;
+    }
+
     const inviteUrl = new URL(window.location.href);
     if (hasInviteFragment || inviteUrl.searchParams.has("invite_token")) {
       const token = inviteUrl.searchParams.get("invite_token");
       inviteUrl.searchParams.delete("invite_token");
       history.replaceState(null, "", inviteUrl);
       try {
-        await showInvitePassword(token);
+        showAccessPassword(await TF.acceptInvite(token));
       } catch {
         showLogin("La invitación no es válida, venció o ya fue usada.");
       }

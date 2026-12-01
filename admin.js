@@ -23,7 +23,7 @@ function adminDashboard({ reports }, plans) {
     <small class="cyan">ADMINISTRACIÓN</small>
     <h1>Hola, ${safe(currentProfile.full_name?.trim().split(/\s+/)[0] || "Administrador")}</h1>
     <h2>Pendientes</h2>
-    <article class="row"><div><b>Pagos por confirmar</b><br><small>${reports.length} por confirmar</small></div>
+    <article class="row"><div><b>Pagos por confirmar</b><br><small>${reports.filter(report => report.month_key > settledDuesThrough).length} por confirmar</small></div>
       <button type="button" class="link" onclick="go(6)">Ver cuotas ›</button></article>
     <article class="row"><div><b>Planes por publicar</b><br><small>${published.length} de 7 grupos publicados</small></div>
       <button type="button" class="link" onclick="go(7)">Ver planes ›</button></article>`;
@@ -71,6 +71,12 @@ function adminPlansScreen(plans, members) {
   return `
     <button class="link" type="button" data-plan-admin-back>‹ Volver a grupos</button>
     <h1>${teamGroups[planAdminGroup]}</h1><p class="muted" data-plan-effective-range>${dateLabel}</p>
+    ${latest ? `<article class="test-delete" data-plan-removal>
+      <button type="button" class="link" data-remove-latest-plan="${safe(latest.id)}"
+        data-version="${safe(latest.updated_at)}" data-group="${safe(latest.group_number)}">Eliminar último plan</button>
+      <small>${workoutRangeLabel.format(new Date(latest.starts_on + "T00:00:00Z"))}</small>
+      <p role="status" class="muted" hidden></p>
+    </article>` : ""}
     <form id="adminPlanForm">
       <article>
         <p><label>Duración<select name="duration">
@@ -125,12 +131,7 @@ function adminPlansScreen(plans, members) {
       <button class="link" type="submit" value="draft">Guardar borrador</button>
       <button class="primary" type="submit" value="publish">${plan?.published_at ? "Publicar cambios" : "Publicar plan"}</button>
       <p role="status" class="muted" data-plan-save-status></p>
-    </form>
-    ${plan && plan.id === latest?.id ? `<article class="test-delete" data-plan-removal>
-      <button type="button" class="link" data-remove-latest-plan="${safe(plan.id)}"
-        data-version="${safe(plan.updated_at)}" data-group="${safe(plan.group_number)}">Eliminar último plan</button>
-      <p role="status" class="muted" hidden></p>
-    </article>` : ""}`;
+    </form>`;
 }
 
 function updateAdminPlanDuration(form) {

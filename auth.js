@@ -6,7 +6,8 @@ const SUPABASE_KEY =
 
 const inviteFragment = new URLSearchParams(window.location.hash.slice(1));
 const hasInviteFragment = inviteFragment.get("type") === "invite";
-if (hasInviteFragment) {
+const hasRecoveryFragment = inviteFragment.get("type") === "recovery";
+if (hasInviteFragment || hasRecoveryFragment) {
   const cleanUrl = new URL(window.location.href);
   cleanUrl.hash = "";
   history.replaceState(null, "", cleanUrl);
@@ -15,7 +16,7 @@ if (hasInviteFragment) {
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY,
-  { auth: { detectSessionInUrl: !hasInviteFragment } }
+  { auth: { detectSessionInUrl: !hasInviteFragment && !hasRecoveryFragment } }
 );
 
 window.TeamFosterAuth = {
@@ -30,6 +31,21 @@ window.TeamFosterAuth = {
 
     if (error) throw error;
     return data;
+  },
+
+  async requestPasswordReset(email) {
+    const redirectTo = new URL(window.location.pathname, window.location.origin).href;
+    const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+    if (error) throw error;
+  },
+
+  async acceptRecovery() {
+    const access_token = inviteFragment.get("access_token");
+    const refresh_token = inviteFragment.get("refresh_token");
+    if (!access_token || !refresh_token) throw new Error("Enlace inválido");
+    const { data, error } = await db.auth.setSession({ access_token, refresh_token });
+    if (error || !data.user) throw error ?? new Error("Enlace inválido");
+    return data.user.id;
   },
 
   async logout() {
@@ -95,7 +111,13 @@ window.TeamFosterAuth = {
 
   async devicePush(action, fields) {
     const { data, error } = await db.functions.invoke("push-notifications", { body: { action, ...fields } });
-    if (error) throw error;
+    if (error) {
+      const status = error.context?.status;
+      throw new Error(status === 401 || status === 403
+        ? "La sesión no pudo autorizar los avisos. Volvé a iniciar sesión."
+        : status === 503 ? "El servicio de avisos todavía no está disponible."
+        : "No se pudo guardar la configuración de avisos. Reintentá.");
+    }
     return data;
   },
 
