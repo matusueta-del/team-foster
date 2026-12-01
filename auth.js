@@ -19,7 +19,9 @@ const db = window.supabase.createClient(
 );
 
 window.TeamFosterAuth = {
-  async login(email, password) {
+  async login(identifier, password) {
+    const value = identifier.trim();
+    const email = value.includes("@") ? value : value.toLowerCase() + "@accounts.team-foster.invalid";
     const { data, error } =
       await db.auth.signInWithPassword({
         email: email.trim(),
@@ -66,21 +68,129 @@ window.TeamFosterAuth = {
       throw new Error("Cuenta desactivada");
     }
 
-    return data;
+    return {
+      ...data,
+      accountEmail: user.app_metadata?.team_foster_username ? null : user.email,
+      username: user.app_metadata?.team_foster_username,
+      mustChangePassword: user.app_metadata?.must_change_password === true,
+      planView: user.user_metadata?.team_foster_plan_view,
+      notificationPreferences: user.user_metadata?.team_foster_notifications
+    };
   },
 
-  async paces(athleteId) {
+  async paces(accountId) {
+    const profile = await this.profile();
+    if (!profile || profile.id !== accountId) throw new Error("La sesión cambió");
     const { data, error } = await db
       .from("paces")
-      .select("*")
-      .eq("athlete_id", athleteId)
+      .select("ccs,ccm,ccr")
+      .eq("athlete_id", profile.id)
       .maybeSingle();
 
+    if (error) throw error;
+    const { data: groupPaces, error: paceError } = await db.rpc("my_published_plan_paces");
+    if (paceError) throw paceError;
+    return { ...data, ...groupPaces };
+  },
+
+  async devicePush(action, fields) {
+    const { data, error } = await db.functions.invoke("push-notifications", { body: { action, ...fields } });
     if (error) throw error;
     return data;
   },
 
+  async planNotice() {
+    const { data, error } = await db.rpc("my_team_foster_plan_notice");
+    if (error) throw error;
+    return data;
+  },
+
+  async manualAthlete(action, fields) {
+    if (action !== "complete") await this.requireAdmin();
+    const { data, error } = await db.functions.invoke("manual-athlete", { body: { action, ...fields } });
+    if (error) {
+      const details = await error.context?.json?.().catch(() => null);
+      throw new Error(details?.message || "No se pudo completar la operación.");
+    }
+    if (action === "complete") {
+      const { error: refreshError } = await db.auth.refreshSession();
+      if (refreshError) throw refreshError;
+    }
+    return data;
+  },
+
+  async groupPlans(fields) {
+    await this.requireAdmin();
+    const { data, error } = await db.rpc(fields ? "admin_save_group_plan" : "admin_group_plans", fields);
+    if (error) throw error;
+    return data;
+  },
+
+  async planMembers(group) {
+    await this.requireAdmin();
+    const { data, error } = await db.rpc("admin_plan_members", { group_id: group });
+    if (error) throw error;
+    return data;
+  },
+
+  async saveOwnPlanAlias(value) {
+    await this.requireAdmin();
+    const { error } = await db.rpc("admin_set_my_plan_alias", { requested_alias: value });
+    if (error) throw error;
+  },
+
+  async adminAthleteDetails(athleteId, month) {
+    await this.requireAdmin();
+    const { data, error } = await db.rpc(athleteId ? "admin_athlete_dues_history" : month
+      ? "admin_athlete_dues_month" : "admin_athlete_contacts", athleteId ? { target_athlete: athleteId }
+      : month ? { month_key: month } : undefined);
+    if (error) throw error;
+    return data;
+  },
+
+  async savePersonalDetails(accountId, name, birthDate) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    const { error } = await db.rpc("update_my_athlete_details", {
+      requested_name: name,
+      requested_birth_date: birthDate || null
+    });
+    if (error) throw error;
+  },
+
+  async avatar(accountId) {
+    const { data, error } = await db.storage.from("athlete-avatars")
+      .createSignedUrl(accountId + "/avatar", 300);
+    if (error) throw error;
+    return data.signedUrl;
+  },
+
+  async uploadAvatar(accountId, file) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    const { error } = await db.storage.from("athlete-avatars")
+      .upload(accountId + "/avatar", file, { upsert: true, cacheControl: "0" });
+    if (error) throw error;
+  },
+
+  async changePassword(accountId, password) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    const { error } = await db.auth.updateUser({ password });
+    if (error) throw error;
+  },
+
+  async requireAdmin() {
+    const profile = await this.profile();
+    if (profile?.active !== true || profile.role !== "admin" || profile.mustChangePassword) {
+      throw Object.assign(new Error("Tu cuenta no tiene permisos de administrador."), {
+        code: "42501"
+      });
+    }
+  },
+
   async inviteAthlete(name, email) {
+    await this.requireAdmin();
     const { data, error } = await db.functions.invoke("invite-athlete", {
       body: { name, email }
     });
@@ -118,35 +228,102 @@ window.TeamFosterAuth = {
   },
 
   async athletes() {
+    await this.requireAdmin();
     const athletes = [];
+    const contacts = new Map((await this.adminAthleteDetails()).map(contact => [contact.id, contact]));
     const batchSize = 100;
     for (let offset = 0; ; offset += batchSize) {
       const { data, error } = await db
         .from("profiles")
-        .select("id,full_name,group_number,active,paces(ccs,ccm,ccr)")
+        .select("id,full_name,group_number,active,dues_exempt,plan_alias,paces(ccs,ccm,ccr)")
         .neq("role", "admin")
         .order("full_name")
         .order("id")
         .range(offset, offset + batchSize - 1);
 
       if (error) throw error;
-      athletes.push(...data);
+      athletes.push(...data.map(athlete => ({ ...athlete, ...contacts.get(athlete.id) })));
       if (data.length < batchSize) return athletes;
     }
   },
 
   async saveAthlete(fields) {
-    const { error } = await db.rpc("admin_save_athlete", fields);
+    await this.requireAdmin();
+    const { error } = await db.rpc("admin_update_athlete_profile", fields);
     if (error) throw error;
   },
 
-  async payments(athleteId) {
+  async savePreferences(accountId, key, value) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    const metadataKey = {
+      planView: "team_foster_plan_view",
+      notificationPreferences: "team_foster_notifications"
+    }[key];
+    if (!metadataKey) throw new Error("Preferencia no válida");
+    const { error } = await db.auth.updateUser({ data: { [metadataKey]: value } });
+    if (error) throw error;
+  },
+
+  async workouts(accountId, start, end) {
+    const workouts = [];
+    const batchSize = 100;
+    for (let offset = 0; ; offset += batchSize) {
+      const { data, error } = await db.from("athlete_workouts")
+        .select("id,workout_date,title,description,is_rest,planned_km,workout_completions(actual_km)")
+        .eq("athlete_id", accountId)
+        .gte("workout_date", start)
+        .lte("workout_date", end)
+        .order("workout_date")
+        .order("id")
+        .range(offset, offset + batchSize - 1);
+      if (error) throw error;
+      workouts.push(...data);
+      if (data.length < batchSize) return workouts;
+    }
+  },
+
+  async saveWorkoutCompletion(accountId, workoutId, distance, usePlannedDistance) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    const { error } = await db.rpc("save_my_workout_completion", {
+      target_workout: workoutId,
+      requested_km: distance,
+      use_planned_distance: usePlannedDistance
+    });
+    if (error) throw error;
+  },
+
+  async payments(accountId) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    if (profile.dues_exempt) return { exempt: true, payments: [] };
+
     const { data, error } = await db
       .from("payments")
-      .select("*")
-      .eq("athlete_id", athleteId)
+      .select("period,amount,paid,reported_at")
+      .eq("athlete_id", accountId)
       .order("period", { ascending: false });
+    if (error) throw error;
+    return { exempt: false, payments: data };
+  },
 
+  async reportDuesPayment(accountId, month) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId) throw new Error("La sesión cambió");
+    const { error } = await db.rpc("report_my_dues_payment", { month_key: month });
+    if (error) throw error;
+  },
+
+  async adminDues(action = "overview", fields = {}) {
+    await this.requireAdmin();
+    const rpc = {
+      overview: "admin_dues_overview",
+      confirm: "admin_confirm_dues_payment",
+      rate: "admin_set_dues_rate",
+      exemption: "admin_set_dues_exemption"
+    }[action];
+    const { data, error } = await db.rpc(rpc, fields);
     if (error) throw error;
     return data;
   }

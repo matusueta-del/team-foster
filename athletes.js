@@ -1,129 +1,130 @@
-function athletePanel(athletes, escapeHtml) {
-  const groups = new Map();
-  for (const athlete of athletes) {
-    const group = athlete.group_number;
-    const count = groups.get(group) ?? { total: 0, active: 0 };
-    count.total++;
-    if (athlete.active === true) count.active++;
-    groups.set(group, count);
+let athleteAdminPage = "list";
+
+function athletePanel(athletes, plans, escapeHtml) {
+  const back = '<button type="button" class="link" data-athlete-admin="list">‹ Volver a Atletas</button>';
+  if (athleteAdminPage === "invite") return `${back}
+    <h1>Invitar atleta</h1>
+    <article><form id="inviteAthleteForm">
+      <p><label>Nombre y apellido<input name="name" maxlength="120" required></label></p>
+      <p><label>Correo electrónico<input name="email" type="email" maxlength="254" required></label></p>
+      <button type="submit" class="primary">Enviar invitación</button>
+      <p role="status" class="muted"></p>
+    </form></article>`;
+
+  if (athleteAdminPage === "manual") return `${back}
+    <h1>Alta manual</h1><p class="muted">Crear una cuenta sin correo electrónico.</p>
+    <article><form data-manual-account="create">
+      <p><label>Nombre y apellido<input name="name" maxlength="120" required></label></p>
+      <p><label>Grupo<select name="group" required><option value="">Seleccionar grupo</option>${groupOptions()}</select></label></p>
+      <p><label>Nombre de usuario<input name="username" maxlength="32" required
+        pattern="[a-zA-Z0-9][a-zA-Z0-9._\\-]{2,31}" autocapitalize="none" autocomplete="off" placeholder="Ej. nombre.apellido"></label></p>
+      <button type="submit" class="primary">Crear cuenta</button>
+      <p class="muted">La app genera una contraseña temporal. El atleta elige la suya al entrar por primera vez.</p>
+      <p role="status" class="muted"></p>
+      <div data-temporary-credentials role="status" hidden></div>
+    </form></article>`;
+
+  const athlete = athletes.find(item => item.id === athleteAdminPage);
+  if (athlete) {
+    const today = workoutDateKey(workoutToday());
+    const published = plans.find(plan => plan.group_number === athlete.group_number &&
+      plan.published_at && plan.starts_on <= today);
+    const previous = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
+    const paces = { ...previous, ...published?.published_paces, ...published?.published_athlete_paces?.[athlete.id] };
+    return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
+      <article>
+        <h2>Cuenta</h2>
+        ${athlete.username ? `<p>Nombre de usuario: <b>${escapeHtml(athlete.username)}</b></p>`
+          : athlete.email ? `<p>Correo: <b>${escapeHtml(athlete.email)}</b></p>` : ""}
+        <form data-athlete-id="${escapeHtml(athlete.id)}">
+          <p><label>Nombre y apellido<input name="full_name" value="${escapeHtml(athlete.full_name)}" maxlength="120" required></label></p>
+          <p><label>Alias en el plan<input name="plan_alias" value="${escapeHtml(athlete.plan_alias)}" maxlength="64"></label></p>
+          <p><label>Grupo<select name="group_number"><option value="">Sin grupo</option>${groupOptions(athlete.group_number)}</select></label></p>
+          <p><label class="admin-check"><input type="checkbox" name="active" ${athlete.active ? "checked" : ""}> Cuenta activa</label></p>
+          <p><label class="admin-check"><input type="checkbox" name="exempt" ${athlete.dues_exempt ? "checked" : ""}> Liberado de cuota</label></p>
+          <button type="submit" class="primary">Guardar cambios</button>
+          <p role="status" class="muted"></p>
+        </form>
+      </article>
+      <article><h2>Ritmos del plan vigente</h2><div class="grid">
+        ${["ccs", "ccm", "ccr"].map(key => `<div><small>${key.toUpperCase()}</small>
+          <b>${escapeHtml(paces[key] || "—")}</b><small>min/km</small></div>`).join("")}
+      </div></article>
+      ${athlete.username && athlete.active ? `
+        <article><form data-manual-account="reset" data-athlete="${escapeHtml(athlete.id)}">
+          <button type="submit" class="link">Generar nueva contraseña temporal</button>
+          <p role="status" class="muted"></p><div data-temporary-credentials role="status" hidden></div>
+        </form></article>` : ""}`;
   }
 
-  const groupRows = [...groups.entries()]
-    .sort(([left], [right]) => (left ?? Infinity) - (right ?? Infinity))
-    .map(([group, count]) => `
-      <p>
-        <b>${group == null ? "Sin grupo" : "Grupo " + escapeHtml(group)}</b>
-        · ${count.active} activos de ${count.total}
-      </p>
-    `).join("");
-
   return `
-    <button type="button" class="link" onclick="go(0)">Volver a Inicio</button>
-    <h1>Atletas y grupos</h1>
-    <article>
-      <h2>Invitar atleta</h2>
-      <form id="inviteAthleteForm">
-        <p><label>Nombre completo
-          <input name="name" maxlength="120" required>
-        </label></p>
-        <p><label>Correo electrónico
-          <input name="email" type="email" maxlength="254" required>
-        </label></p>
-        <button type="submit" class="primary">Enviar invitación</button>
-        <p role="status" class="muted"></p>
-      </form>
-    </article>
-    <div id="athleteDirectory">
-      <article>
-        <h2>Grupos</h2>
-        ${groupRows || '<p class="muted">Todavía no hay integrantes.</p>'}
-      </article>
-      ${athletes.map(athlete => {
-        const paces = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
-        return `
-          <article>
-            <details>
-              <summary>
-                <b>${escapeHtml(athlete.full_name)}</b>
-                · ${athlete.group_number == null ? "Sin grupo" : "Grupo " + escapeHtml(athlete.group_number)}
-                · ${athlete.active === true ? "Activo" : "Desactivado"}
-              </summary>
-              <form data-athlete-id="${escapeHtml(athlete.id)}">
-                <p><label>Nombre completo
-                  <input name="full_name" value="${escapeHtml(athlete.full_name)}" required>
-                </label></p>
-                <p><label>Número de grupo
-                  <input name="group_number" type="number" step="1" min="-2147483648"
-                    max="2147483647" value="${escapeHtml(athlete.group_number)}"
-                    placeholder="Sin grupo">
-                </label></p>
-                ${["ccs", "ccm", "ccr"].map(key => `
-                  <p><label>${key.toUpperCase()} (min/km)
-                    <input name="${key}" value="${escapeHtml(paces?.[key])}" placeholder="5:30">
-                  </label></p>
-                `).join("")}
-                <p><label>Cuenta
-                  <select name="active">
-                    <option value="true" ${athlete.active === true ? "selected" : ""}>Activa</option>
-                    <option value="false" ${athlete.active === true ? "" : "selected"}>Desactivada</option>
-                  </select>
-                </label></p>
-                <button type="submit" class="primary">Guardar cambios</button>
-                <p role="status" class="muted"></p>
-              </form>
-            </details>
-          </article>
-        `;
-      }).join("")}
+    <div class="row admin-athletes-title"><h1>Atletas</h1><div>
+      <button type="button" class="link admin-invite" data-athlete-admin="invite">${profileIcon("mail")} Invitar</button>
+      <button type="button" class="link admin-manual" data-athlete-admin="manual">${profileIcon("user-plus")} Alta manual</button>
+    </div></div>
+    <div class="admin-athlete-filters">
+      <label>Buscar por nombre<input id="adminAthleteSearch" type="search" placeholder="Nombre o apellido"></label>
+      <label>Grupo<select id="adminAthleteGroup"><option value="">Todos</option>${groupOptions()}</select></label>
     </div>
-  `;
+    <article class="admin-group-list" id="athleteDirectory">
+      ${athletes.map(item => `<button type="button" class="row admin-list-button" data-athlete-admin="${escapeHtml(item.id)}"
+        data-athlete-name="${escapeHtml(item.full_name)}" data-athlete-group="${escapeHtml(item.group_number)}">
+        <span><b>${escapeHtml(item.full_name)}</b><br><small>${escapeHtml(groupName(item.group_number))} ·
+          ${item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}</small></span>
+        <span class="cyan">Editar ›</span>
+      </button>`).join("")}
+      <p id="adminAthletesEmpty" class="muted" ${athletes.length ? "hidden" : ""}>No hay atletas para esta búsqueda.</p>
+    </article>`;
 }
 
-function bindAthletePanel(directory, auth) {
-  directory.addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = event.target;
-    const status = form.querySelector('[role="status"]');
-    const fields = new FormData(form);
-    const name = fields.get("full_name").trim();
-    if (!name) {
-      status.textContent = "Ingresá el nombre del atleta.";
+function filterAdminAthletes() {
+  const normalize = value => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const search = normalize($("adminAthleteSearch").value.trim());
+  const group = $("adminAthleteGroup").value;
+  const rows = [...$("athleteDirectory").querySelectorAll("[data-athlete-name]")];
+  rows.forEach(row => {
+    row.hidden = !normalize(row.dataset.athleteName).includes(search) ||
+      (group !== "" && row.dataset.athleteGroup !== group);
+  });
+  $("adminAthletesEmpty").hidden = rows.some(row => !row.hidden);
+}
+
+async function submitAthleteAdmin(event) {
+  const form = event.target;
+  const { athleteId, manualAccount, athlete } = form.dataset;
+  if (!athleteId && !manualAccount) return;
+  event.preventDefault();
+  if (manualAccount === "reset" && !window.confirm("¿Generar una nueva contraseña temporal?")) return;
+  const fields = new FormData(form);
+  const button = form.querySelector("button");
+  const status = form.querySelector('[role="status"]');
+  const credentials = form.querySelector("[data-temporary-credentials]");
+  if (credentials) credentials.hidden = true;
+  button.disabled = true;
+  status.textContent = "Guardando…";
+  try {
+    if (athleteId) {
+      await TF.saveAthlete({
+        target_athlete: athleteId, athlete_name: fields.get("full_name").trim(),
+        athlete_group: fields.get("group_number") === "" ? null : Number(fields.get("group_number")),
+        athlete_active: fields.has("active"), athlete_exempt: fields.has("exempt"),
+        athlete_alias: fields.get("plan_alias").trim()
+      });
+      status.textContent = "Cambios guardados.";
       return;
     }
-
-    const group = fields.get("group_number");
-    const controls = [...directory.querySelectorAll("input, select, button")];
-    controls.forEach(control => { control.disabled = true; });
-    status.textContent = "Guardando…";
-
-    try {
-      await auth.saveAthlete({
-        target_id: form.dataset.athleteId,
-        athlete_name: name,
-        athlete_group: group === "" ? null : Number(group),
-        athlete_active: fields.get("active") === "true",
-        pace_ccs: fields.get("ccs"),
-        pace_ccm: fields.get("ccm"),
-        pace_ccr: fields.get("ccr")
-      });
-
-      if (directory.isConnected) {
-        await render();
-        const updated = document.getElementById("athleteDirectory");
-        if (updated) {
-          const notice = document.createElement("p");
-          notice.setAttribute("role", "status");
-          notice.className = "cyan";
-          notice.textContent = "Cambios guardados.";
-          updated.prepend(notice);
-        }
-      }
-    } catch (error) {
-      status.textContent = error.code === "42501"
-        ? "Tu cuenta no tiene permiso para guardar estos cambios."
-        : "No se pudieron guardar los cambios. Reintentá.";
-    } finally {
-      controls.forEach(control => { control.disabled = false; });
-    }
-  });
+    const data = await TF.manualAthlete(manualAccount, manualAccount === "reset" ? { id: athlete } : {
+      name: fields.get("name"), username: fields.get("username"), group: Number(fields.get("group"))
+    });
+    if (!form.isConnected) return;
+    status.textContent = "Compartí estos datos directamente con el atleta.";
+    credentials.textContent = `Usuario: ${data.username} · Contraseña temporal: ${data.password}`;
+    credentials.hidden = false;
+    if (manualAccount === "create") form.reset();
+  } catch (error) {
+    status.textContent = manualAccount ? error.message : error.code === "23505" ? "Ese alias ya está en uso en el grupo."
+      : "No se pudieron guardar los cambios. Reintentá."
+  } finally {
+    button.disabled = false;
+  }
 }
