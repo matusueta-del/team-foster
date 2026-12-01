@@ -122,11 +122,10 @@ function adminPlansScreen(plans, members) {
       <button class="primary" type="submit" value="publish">${plan?.published_at ? "Publicar cambios" : "Publicar plan"}</button>
       <p role="status" class="muted"></p>
     </form>
-    ${plan && plan.id === latest?.id ? `<article>
-      <form class="test-delete" data-remove-latest-plan="${safe(plan.id)}" data-version="${safe(plan.updated_at)}">
-        <button type="submit" class="link">Eliminar último plan</button>
-        <p role="status" class="muted"></p>
-      </form>
+    ${plan && plan.id === latest?.id ? `<article class="test-delete" data-plan-removal>
+      <button type="button" class="link" data-remove-latest-plan="${safe(plan.id)}"
+        data-version="${safe(plan.updated_at)}" data-group="${safe(plan.group_number)}">Eliminar último plan</button>
+      <p role="status" class="muted" hidden></p>
     </article>` : ""}`;
 }
 
@@ -203,27 +202,28 @@ async function submitAdminPlan(event) {
   }
 }
 
-async function submitRemoveLatestPlan(event) {
-  const form = event.target;
-  const { removeLatestPlan, version } = form.dataset;
-  if (!removeLatestPlan) return;
-  event.preventDefault();
-  if (!window.confirm(`¿Eliminar el último plan de ${teamGroups[planAdminGroup]}? Los entrenamientos realizados se conservan.`)) return;
+async function removeLatestPlan(button) {
+  if (button.disabled) return;
+  const { removeLatestPlan: planId, version, group } = button.dataset;
+  const name = teamGroups[Number(group)];
+  if (!window.confirm(`¿Eliminar el último plan de ${name}? Los entrenamientos realizados se conservan.`)) return;
 
-  const button = form.querySelector("button");
-  const status = form.querySelector('[role="status"]');
+  const status = button.closest("[data-plan-removal]").querySelector('[role="status"]');
   button.disabled = true;
+  status.hidden = false;
   status.textContent = "Eliminando…";
   try {
-    await TF.removeLatestGroupPlan(removeLatestPlan, version);
-    if (form.isConnected) {
+    await TF.removeLatestGroupPlan(planId, version);
+    if (button.isConnected) {
       planAdminGroup = null;
       await render();
     }
   } catch (error) {
     status.textContent = error.code === "40001"
       ? "El último plan cambió. Volvé a la lista de grupos y revisalo."
-      : "No se pudo eliminar el plan. Reintentá.";
+      : error.code === "42501"
+        ? "No se pudo verificar el permiso de administrador. El plan sigue disponible."
+        : "No se pudo confirmar el borrado. Revisá el plan y reintentá.";
   } finally {
     button.disabled = false;
   }

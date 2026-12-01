@@ -169,11 +169,11 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=administracion-4"></script>
+<script src="auth.js?v=administracion-5"></script>
 <script src="athletes.js?v=administracion-4"></script>
 <script src="dues.js?v=3"></script>
 <script src="progress.js?v=6"></script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 <script src="plan-import.js?v=3"></script>
 <script src="notifications.js?v=1"></script>
 
@@ -674,7 +674,6 @@ render = async function() {
 
 $("app").addEventListener("submit", submitDues);
 $("app").addEventListener("submit", submitAdminPlan);
-$("app").addEventListener("submit", submitRemoveLatestPlan);
 $("app").addEventListener("submit", submitAthleteAdmin);
 $("app").addEventListener("submit", submitTestAccount);
 $("app").addEventListener("submit", async event => {
@@ -700,6 +699,11 @@ $("app").addEventListener("submit", async event => {
 });
 $("app").addEventListener("submit", submitWorkout);
 $("app").addEventListener("click", async event => {
+  const remove = event.target.closest("[data-remove-latest-plan]");
+  if (remove) {
+    await removeLatestPlan(remove);
+    return;
+  }
   if (event.target.closest("[data-parse-plan]")) {
     previewPlanImport($("adminPlanForm"));
     return;

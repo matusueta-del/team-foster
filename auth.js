@@ -127,7 +127,7 @@ window.TeamFosterAuth = {
   },
 
   async removeLatestGroupPlan(planId, updatedAt) {
-    await this.requireAdmin();
+    // The RPC checks the active administrator with the current session.
     const { error } = await db.rpc("admin_remove_latest_group_plan", {
       target_plan: planId, expected_updated_at: updatedAt
     });
