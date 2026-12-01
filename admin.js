@@ -6,6 +6,15 @@ let adminMode = false;
 let planAdminStart = null;
 let planAdminGroup = null;
 
+function ownPlanDetailsForm(profile) {
+  return `<form id="adminOwnAliasForm">
+    <p><label>Mi alias en el plan<input name="alias" value="${safe(profile.plan_alias)}" maxlength="64"></label></p>
+    <p><label>Mi grupo<select name="group"><option value="">Sin grupo</option>${groupOptions(profile.group_number)}</select></label></p>
+    <button type="submit" class="primary">Guardar datos del plan</button>
+    <p role="status" class="muted"></p>
+  </form>`;
+}
+
 function adminDashboard({ reports }, plans) {
   const today = workoutDateKey(workoutToday());
   const published = plans.filter(plan => plan.published_at && plan.starts_on <= today &&
@@ -28,6 +37,9 @@ function adminPlansScreen(plans, members) {
   const start = new Date(selected + "T00:00:00Z");
   const forPeriod = plans.filter(plan => plan.starts_on === selected);
   const plan = forPeriod.find(item => item.group_number === planAdminGroup);
+  const latest = plans.filter(item => item.group_number === planAdminGroup).sort((left, right) =>
+    Date.parse(right.updated_at) - Date.parse(left.updated_at) ||
+    right.starts_on.localeCompare(left.starts_on) || right.id.localeCompare(left.id))[0];
   const duration = plan?.draft_duration ?? (forPeriod.length && forPeriod.every(item => item.draft_duration === 7) ? 7 : 14);
   const end = addWorkoutDays(start, duration - 1);
   const dateLabel = workoutRangeLabel.formatRange(start, end);
@@ -109,7 +121,13 @@ function adminPlansScreen(plans, members) {
       <button class="link" type="submit" value="draft">Guardar borrador</button>
       <button class="primary" type="submit" value="publish">${plan?.published_at ? "Publicar cambios" : "Publicar plan"}</button>
       <p role="status" class="muted"></p>
-    </form>`;
+    </form>
+    ${plan && plan.id === latest?.id ? `<article>
+      <form class="test-delete" data-remove-latest-plan="${safe(plan.id)}" data-version="${safe(plan.updated_at)}">
+        <button type="submit" class="link">Eliminar último plan</button>
+        <p role="status" class="muted"></p>
+      </form>
+    </article>` : ""}`;
 }
 
 function updateAdminPlanDuration(form) {
@@ -182,5 +200,31 @@ async function submitAdminPlan(event) {
       : "No se pudo guardar el plan. Reintentá.";
   } finally {
     buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+async function submitRemoveLatestPlan(event) {
+  const form = event.target;
+  const { removeLatestPlan, version } = form.dataset;
+  if (!removeLatestPlan) return;
+  event.preventDefault();
+  if (!window.confirm(`¿Eliminar el último plan de ${teamGroups[planAdminGroup]}? Los entrenamientos realizados se conservan.`)) return;
+
+  const button = form.querySelector("button");
+  const status = form.querySelector('[role="status"]');
+  button.disabled = true;
+  status.textContent = "Eliminando…";
+  try {
+    await TF.removeLatestGroupPlan(removeLatestPlan, version);
+    if (form.isConnected) {
+      planAdminGroup = null;
+      await render();
+    }
+  } catch (error) {
+    status.textContent = error.code === "40001"
+      ? "El último plan cambió. Volvé a la lista de grupos y revisalo."
+      : "No se pudo eliminar el plan. Reintentá.";
+  } finally {
+    button.disabled = false;
   }
 }

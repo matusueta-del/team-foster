@@ -31,6 +31,13 @@ function athletePanel(athletes, plans, escapeHtml) {
       plan.published_at && plan.starts_on <= today);
     const previous = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
     const paces = { ...previous, ...published?.published_paces, ...published?.published_athlete_paces?.[athlete.id] };
+    if (athlete.selfAdmin) return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
+      <p class="muted">Tu cuenta · Administrador y atleta</p>
+      <article><h2>Mis datos del plan</h2>${ownPlanDetailsForm(athlete)}</article>
+      <article><h2>Ritmos del plan vigente</h2><div class="grid">
+        ${["ccs", "ccm", "ccr"].map(key => `<div><small>${key.toUpperCase()}</small>
+          <b>${escapeHtml(paces[key] || "—")}</b><small>min/km</small></div>`).join("")}
+      </div></article>`;
     return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <article>
         <h2>Cuenta</h2>
@@ -83,7 +90,7 @@ function athletePanel(athletes, plans, escapeHtml) {
       ${athletes.map(item => `<button type="button" class="row admin-list-button" data-athlete-admin="${escapeHtml(item.id)}"
         data-athlete-name="${escapeHtml(item.full_name)}" data-athlete-group="${escapeHtml(item.group_number)}">
         <span><b>${escapeHtml(item.full_name)}</b><br><small>${escapeHtml(groupName(item.group_number))} ·
-          ${item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}${item.isTest ? " · Prueba" : ""}</small></span>
+          ${item.selfAdmin ? "Administrador y atleta" : item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}${item.isTest ? " · Prueba" : ""}</small></span>
         <span class="cyan">Editar ›</span>
       </button>`).join("")}
       <p id="adminAthletesEmpty" class="muted" ${athletes.length ? "hidden" : ""}>No hay atletas para esta búsqueda.</p>

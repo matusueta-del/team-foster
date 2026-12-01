@@ -126,6 +126,14 @@ window.TeamFosterAuth = {
     return data;
   },
 
+  async removeLatestGroupPlan(planId, updatedAt) {
+    await this.requireAdmin();
+    const { error } = await db.rpc("admin_remove_latest_group_plan", {
+      target_plan: planId, expected_updated_at: updatedAt
+    });
+    if (error) throw error;
+  },
+
   async planMembers(group) {
     await this.requireAdmin();
     const { data, error } = await db.rpc("admin_plan_members", { group_id: group });

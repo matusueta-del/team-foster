@@ -169,11 +169,11 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=administracion-3"></script>
-<script src="athletes.js?v=administracion-3"></script>
+<script src="auth.js?v=administracion-4"></script>
+<script src="athletes.js?v=administracion-4"></script>
 <script src="dues.js?v=3"></script>
 <script src="progress.js?v=6"></script>
-<script src="admin.js?v=2"></script>
+<script src="admin.js?v=3"></script>
 <script src="plan-import.js?v=3"></script>
 <script src="notifications.js?v=1"></script>
 
@@ -266,10 +266,11 @@ function profileScreen(profile) {
         <p><label>Correo electrónico
           <input type="email" autocomplete="email" value="${safe(profile.accountEmail)}" placeholder="Sin correo" readonly>
         </label></p>
-        <p><label>Alias en el plan<input id="profilePlanAlias" value="${safe(profile.plan_alias)}" placeholder="Sin alias asignado" readonly></label></p>
+        ${isAdmin(profile) ? "" : `<p><label>Alias en el plan<input value="${safe(profile.plan_alias)}" placeholder="Sin alias asignado" readonly></label></p>`}
         <button type="submit" class="primary">Guardar datos</button>
         <p role="status" class="muted"></p>
-      </form>`],
+      </form>
+      ${isAdmin(profile) ? `<div>${ownPlanDetailsForm(profile)}</div>` : ""}`],
     ["Notificaciones", "bell", profileNotifications(profile.notificationPreferences)],
     ["Configurar widget", "layout-grid", '<div class="muted">Muy pronto</div>'],
     ["Cambiar contraseña", "lock", `
@@ -304,7 +305,7 @@ function profileScreen(profile) {
       <button id="profileAvatarAction" type="button" class="link profile-avatar-action">Agregar foto</button>
       <p id="profileAvatarStatus" class="muted profile-avatar-status" role="status" hidden></p>
       <h2 id="profileFullName">${safe(profile.full_name || "Nombre sin registrar")}</h2>
-      <p class="profile-role">${safe(groupName(profile.group_number))} · ${isAdmin(profile) ? "Administrador" : "Atleta"}</p>
+      <p class="profile-role">${safe(groupName(profile.group_number))} · ${isAdmin(profile) && adminMode ? "Administrador" : "Atleta"}</p>
       <p class="muted profile-coach">Entrenador: Patricio Foster</p>
     </section>
     <article>
@@ -324,13 +325,6 @@ function profileScreen(profile) {
           ${content ?? '<div class="muted">Esta opción todavía no está disponible.</div>'}
         </details>`).join("")}
     </article>
-    ${isAdmin(profile) && adminMode ? `
-      <article><h2>Mi vista Atleta</h2><form id="adminOwnAliasForm">
-        <p><label>Mi alias en el plan<input name="alias" value="${safe(profile.plan_alias)}" maxlength="64"></label></p>
-        <p><label>Mi grupo<select name="group"><option value="">Sin grupo</option>${groupOptions(profile.group_number)}</select></label></p>
-        <button type="submit" class="primary">Guardar datos del plan</button>
-        <p role="status" class="muted"></p>
-      </form></article>` : ""}
     <button type="button" class="link" data-install-app>Agregar a la pantalla de inicio</button>
     <button type="button" class="profile-logout" onclick="logout()">
       ${profileIcon("log-out")}Cerrar sesión
@@ -603,8 +597,12 @@ render = async function() {
       return;
     }
     if (selectedPage === 5) {
-      const [athletes, plans] = await Promise.all([TF.athletes(), TF.groupPlans()]);
-      html = athletePanel(athletes, plans, safe);
+      const [athletes, plans, ownPaces] = await Promise.all([
+        TF.athletes(), TF.groupPlans(), TF.paces(p.id).catch(() => null)
+      ]);
+      const roster = [...athletes, { ...p, email: p.accountEmail, paces: ownPaces, selfAdmin: true }];
+      roster.sort((left, right) => (left.full_name || "").localeCompare(right.full_name || "", "es-AR"));
+      html = athletePanel(roster, plans, safe);
     }
     if (selectedPage === 6) {
       const [overview, athletes, payments] = await Promise.all([
@@ -676,6 +674,7 @@ render = async function() {
 
 $("app").addEventListener("submit", submitDues);
 $("app").addEventListener("submit", submitAdminPlan);
+$("app").addEventListener("submit", submitRemoveLatestPlan);
 $("app").addEventListener("submit", submitAthleteAdmin);
 $("app").addEventListener("submit", submitTestAccount);
 $("app").addEventListener("submit", async event => {
@@ -692,8 +691,6 @@ $("app").addEventListener("submit", async event => {
     await TF.saveOwnPlanDetails(alias, group);
     profile.plan_alias = alias;
     profile.group_number = group;
-    const aliasReadOnly = $("profilePlanAlias");
-    if (aliasReadOnly) aliasReadOnly.value = alias;
     status.textContent = "Datos del plan guardados.";
   } catch (error) {
     status.textContent = error.code === "23505" ? "Ese alias ya está en uso." : "No se pudieron guardar los cambios.";
