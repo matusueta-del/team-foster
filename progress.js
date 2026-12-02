@@ -272,7 +272,7 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, planN
     <b>${safe(next.title)}${next.planned_km == null ? "" : ` · ${workoutKm.format(next.planned_km)} km`}</b></p>` : "";
 
   return `
-    <h1>Hola, ${name}</h1>
+    <h1 class="home-greeting">Hola, ${name}</h1>
     <p class="muted home-date">${workoutDayLabel.format(today)}</p>
     ${training.length ? workoutCards(training, todayKey, { home: true, paces }) : `
       <article class="home-workout">
