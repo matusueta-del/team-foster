@@ -639,31 +639,81 @@ async function loadProfile() {
   athleteAdminPage = "list";
   originalHeader.hidden = false;
   originalNav.hidden = false;
-  renderHeader();
   const url = new URL(location.href);
   const notificationPage = url.searchParams.get("notification");
   if (notificationPage !== null) {
     url.searchParams.delete("notification");
     history.replaceState(null, "", url);
   }
-  if (url.searchParams.has("_refresh")) {
+  page = adminMode ? 8 : 0;
+  const refresh = url.searchParams.get("_refresh");
+  if (refresh !== null) {
+    restoreRefreshView(refresh);
     url.searchParams.delete("_refresh");
     history.replaceState(null, "", url);
   }
-  page = adminMode ? 8 : 0;
-  if (notificationPage === "6" && adminMode) page = 6;
-  else if (["0", "1", "3"].includes(notificationPage)) {
+  if (notificationPage === "6" && isAdmin(currentProfile)) {
+    adminMode = true;
+    developerMode = false;
+    page = 6;
+  } else if (["0", "1", "3"].includes(notificationPage)) {
     adminMode = false;
-    renderHeader();
+    developerMode = false;
     page = Number(notificationPage);
   }
+  renderHeader();
   return render();
+}
+
+const refreshViewKey = "team-foster-refresh-view";
+
+function restoreRefreshView(token) {
+  let view;
+  try {
+    const saved = sessionStorage.getItem(refreshViewKey);
+    sessionStorage.removeItem(refreshViewKey);
+    view = JSON.parse(saved);
+  } catch {
+    return;
+  }
+  if (view?.token !== token || view.account !== currentProfile.id) return;
+  const canRestore = view.mode === "developer" ? isDeveloper(currentProfile) && [4, 9].includes(view.page) :
+    view.mode === "admin" ? isAdmin(currentProfile) && [4, 5, 6, 7, 8].includes(view.page) :
+    [0, 1, 2, 3, 4].includes(view.page);
+  if (!canRestore) return;
+
+  page = view.page;
+  adminMode = view.mode === "admin";
+  developerMode = view.mode === "developer";
+  if (page === 1) {
+    planWeekOffset = view.planWeekOffset;
+    selectedPlanDay = view.selectedPlanDay;
+    openPlanWorkout = view.openPlanWorkout;
+  }
+  if (page === 5) athleteAdminPage = view.athleteAdminPage;
+  if (page === 6) adminDuesMonth = view.adminDuesMonth;
+  if (page === 7) {
+    planAdminStart = view.planAdminStart;
+    planAdminGroup = view.planAdminGroup;
+  }
+  if (page === 8) adminReportPeriod = view.adminReportPeriod;
 }
 
 function refreshApp() {
   const url = new URL(location.href);
+  const token = Date.now().toString();
+  if (currentProfile) {
+    try {
+      sessionStorage.setItem(refreshViewKey, JSON.stringify({
+        token, account: currentProfile.id, page,
+        mode: developerMode ? "developer" : adminMode ? "admin" : "athlete",
+        planWeekOffset, selectedPlanDay, openPlanWorkout, athleteAdminPage,
+        adminDuesMonth, planAdminStart, planAdminGroup, adminReportPeriod
+      }));
+    } catch {}
+  }
   url.searchParams.delete("notification");
-  url.searchParams.set("_refresh", Date.now().toString());
+  url.searchParams.set("_refresh", token);
   location.replace(url.href);
 }
 
@@ -1339,7 +1389,7 @@ function showAccessPassword(accountId, recovering = false) {
 }
 
 async function startTeamFoster() {
-  showLogin();
+  $("app").innerHTML = '<p class="center muted" role="status">Cargando Team Foster…</p>';
 
   try {
     if (!TF) {
@@ -1370,9 +1420,8 @@ async function startTeamFoster() {
 
     const session = await TF.session();
 
-    if (session) {
-      await loadProfile();
-    }
+    if (session) await loadProfile();
+    else showLogin();
 
   } catch (error) {
     showLogin("No se pudo recuperar la sesión.");
