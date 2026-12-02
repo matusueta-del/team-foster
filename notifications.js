@@ -61,7 +61,10 @@ async function toggleDevicePush(event) {
   button.disabled = true;
   try {
     const existing = Notification.permission === "granted" ? await getDeviceSubscription() : null;
-    if (!window.confirm(existing ? "¿Desactivar los avisos en este dispositivo?" : "¿Activar los avisos en este dispositivo?")) return;
+    const question = existing
+      ? "¿Querés desactivar las notificaciones de Team Foster en este dispositivo?"
+      : "¿Querés recibir notificaciones de Team Foster en este dispositivo?";
+    if (!window.confirm(question)) return;
     const permission = Notification.permission === "default"
       ? await Notification.requestPermission() : Notification.permission;
     if (existing) {
