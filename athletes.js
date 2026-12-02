@@ -1,5 +1,10 @@
 let athleteAdminPage = "list";
 
+function canEditPatricioPlan(athlete) {
+  return isDeveloper(currentProfile) && athlete.role === "admin" &&
+    athlete.active && athlete.full_name === "Patricio Foster";
+}
+
 function athletePanel(athletes, plans, escapeHtml) {
   const back = '<button type="button" class="link" data-athlete-admin="list">‹ Volver a Atletas</button>';
   if (athleteAdminPage === "invite") return `${back}
@@ -48,8 +53,13 @@ function athletePanel(athletes, plans, escapeHtml) {
     if (athlete.role === "admin") return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <p class="muted">Administrador y atleta</p>
       <article><h2>Datos del plan</h2>
-        <p>Grupo: <b>${escapeHtml(groupName(athlete.group_number))}</b></p>
-        <p>Alias: <b>${escapeHtml(athlete.plan_alias || "Sin asignar")}</b></p>
+        ${canEditPatricioPlan(athlete) ? `<form data-admin-athlete-plan>
+          <p><label>Alias en el plan<input name="alias" value="${escapeHtml(athlete.plan_alias)}" maxlength="64"></label></p>
+          <p><label>Grupo<select name="group"><option value="">Sin grupo</option>${groupOptions(athlete.group_number)}</select></label></p>
+          <button type="submit" class="primary">Guardar datos del plan</button>
+          <p role="status" class="muted"></p>
+        </form>` : `<p>Grupo: <b>${escapeHtml(groupName(athlete.group_number))}</b></p>
+        <p>Alias: <b>${escapeHtml(athlete.plan_alias || "Sin asignar")}</b></p>`}
       </article>`;
     return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <article>
@@ -104,7 +114,7 @@ function athletePanel(athletes, plans, escapeHtml) {
         data-athlete-name="${escapeHtml(item.full_name)}" data-athlete-group="${escapeHtml(item.group_number)}">
         <span><b>${escapeHtml(item.full_name)}</b><br><small>${escapeHtml(groupName(item.group_number))} ·
           ${item.selfAdmin || item.role === "admin" ? "Administrador y atleta" : item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}${item.isTest ? " · Prueba" : ""}</small></span>
-        <span class="cyan">${item.role === "admin" && !item.selfAdmin ? "Ver" : "Editar"} ›</span>
+        <span class="cyan">${item.role === "admin" && !item.selfAdmin && !canEditPatricioPlan(item) ? "Ver" : "Editar"} ›</span>
       </button>`).join("")}
       <p id="adminAthletesEmpty" class="muted" ${athletes.length ? "hidden" : ""}>No hay atletas para esta búsqueda.</p>
     </article>`;
@@ -125,7 +135,8 @@ function filterAdminAthletes() {
 async function submitAthleteAdmin(event) {
   const form = event.target;
   const { athleteId, manualAccount, athlete } = form.dataset;
-  if (!athleteId && !manualAccount) return;
+  const adminAthletePlan = form.hasAttribute("data-admin-athlete-plan");
+  if (!athleteId && !manualAccount && !adminAthletePlan) return;
   event.preventDefault();
   if (manualAccount === "reset" && !window.confirm("¿Generar una nueva contraseña temporal?")) return;
   const fields = new FormData(form);
@@ -136,6 +147,12 @@ async function submitAthleteAdmin(event) {
   button.disabled = true;
   status.textContent = "Guardando…";
   try {
+    if (adminAthletePlan) {
+      await TF.savePatricioPlan(fields.get("alias").trim(),
+        fields.get("group") === "" ? null : Number(fields.get("group")));
+      status.textContent = "Datos del plan guardados.";
+      return;
+    }
     if (athleteId) {
       await TF.saveAthlete({
         target_athlete: athleteId, athlete_name: fields.get("full_name").trim(),

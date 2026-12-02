@@ -173,6 +173,14 @@ window.TeamFosterAuth = {
     if (error) throw error;
   },
 
+  async savePatricioPlan(alias, group) {
+    await this.requireAdmin();
+    const { error } = await db.rpc("developer_set_patricio_plan", {
+      requested_alias: alias, requested_group: group
+    });
+    if (error) throw error;
+  },
+
   async adminWorkoutReport(startDay, endDay) {
     await this.requireAdmin();
     const { data, error } = await db.rpc("admin_workout_report", { start_day: startDay, end_day: endDay });
