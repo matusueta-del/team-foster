@@ -94,7 +94,8 @@ function importPlanText(text, expectedStart, expectedGroup, selectedDuration = 1
     const first = parsePlanDays(dateLines.slice(0, headers[1].index), 7, 0);
     const second = parsePlanDays(dateLines.slice(headers[1].index), 7, 1);
     return { duration: 14, days: [...first.days, ...second.days],
-      assignments: [...first.assignments, ...second.assignments] };
+      assignments: [...first.assignments, ...second.assignments],
+      groupPaces: mergeImportedGroupPaces(first.groupPaces, second.groupPaces) };
   }
 
   const mentionsSecondWeek = dateLines.some(line => /\bsemana\s*2\b/i.test(line));
@@ -105,6 +106,13 @@ function importPlanText(text, expectedStart, expectedGroup, selectedDuration = 1
   return { duration, ...parsePlanDays(dateLines, duration) };
 }
 
+function mergeImportedGroupPaces(first, second) {
+  if (first && second && JSON.stringify(first) !== JSON.stringify(second)) {
+    throw new Error("Encontré ritmos de grupo distintos en el mismo plan. Revisá los valores antes de importar.");
+  }
+  return first ?? second;
+}
+
 function parsePlanDays(dateLines, duration, weekOffset = 0) {
   // A second explicit day/week marker also starts a block when pasted on the same line.
   const lines = dateLines.flatMap(line => line
@@ -112,6 +120,7 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
     .split("\n"));
   const days = new Map();
   const assignments = [];
+  let groupPaces;
   let weekday = -1;
   let isAerobic = false;
   for (const line of lines) {
@@ -122,11 +131,16 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
     }
     if (isAerobic) {
       if (/^ccs\s*\/\s*ccm\s*\/\s*ccr$/i.test(line)) continue;
-      const match = line.match(/^(.+?)\s+(\d{1,2}:[0-5]\d)\s*\/\s*(\d{1,2}:[0-5]\d)\s*\/\s*(\d{1,2}:[0-5]\d)\s*$/);
+      const match = line.match(/^(?:(.+?)\s+)?(\d{1,2}:[0-5]\d)\s*\/\s*(\d{1,2}:[0-5]\d)\s*\/\s*(\d{1,2}:[0-5]\d)\s*$/);
       if (!match) throw new Error("No se pudo leer esta fila de ritmos: " + line);
       const [, aliases, ccs, ccm, ccr] = match;
-      aliases.split("/").map(alias => alias.trim()).filter(Boolean).forEach(alias =>
-        assignments.push({ alias, paces: { ccs, ccm, ccr } }));
+      const paces = { ccs, ccm, ccr };
+      if (aliases) {
+        aliases.split("/").map(alias => alias.trim()).filter(Boolean).forEach(alias =>
+          assignments.push({ alias, paces }));
+      } else {
+        groupPaces = mergeImportedGroupPaces(groupPaces, paces);
+      }
       continue;
     }
     const dayHeading = line.match(importedDayPrefix);
@@ -194,7 +208,7 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
   }
 
   if (!result.length) throw new Error("No encontré días y entrenamientos en el texto.");
-  return { days: result.sort((a, b) => a.day_index - b.day_index), assignments };
+  return { days: result.sort((a, b) => a.day_index - b.day_index), assignments, groupPaces };
 }
 
 function previewPlanImport(form) {
@@ -222,6 +236,10 @@ function previewPlanImport(form) {
     row.querySelector("summary small").textContent = day?.title ?? "Sin cargar";
   });
 
+  if (parsed.groupPaces) {
+    for (const [key, value] of Object.entries(parsed.groupPaces)) form.elements[key].value = value;
+    form.querySelectorAll("[data-individual-pace]").forEach(input => { input.value = ""; });
+  }
   const people = [...form.querySelectorAll("[data-plan-member]")];
   assignments.replaceChildren();
   parsed.assignments.forEach(({ alias, paces }) => {
@@ -242,6 +260,7 @@ function previewPlanImport(form) {
   });
   const needsDistance = parsed.days.filter(day => !day.is_rest && day.planned_km == null).length;
   status.textContent = `${parsed.days.length} días preparados.` +
+    (parsed.groupPaces ? " Se cargaron los ritmos comunes del grupo." : "") +
     (needsDistance ? ` Revisá ${needsDistance === 1 ? "el día sin distancia calculada" : "los " + needsDistance + " días sin distancia calculada"}.` : "") +
     (parsed.assignments.length ? " Revisá las asignaciones de alias antes de publicar." : "");
 }

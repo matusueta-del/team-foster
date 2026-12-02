@@ -63,3 +63,16 @@ test("Cuotas vuelve a habilitarse el 1 de enero de 2027", () => {
   assert.equal(vm.runInContext('duesAreOpen("2026-12-31")', context), false);
   assert.equal(vm.runInContext('duesAreOpen("2027-01-01")', context), true);
 });
+
+test("una fila sin nombres carga los ritmos comunes y las filas con alias siguen siendo individuales", () => {
+  const context = vm.createContext({});
+  vm.runInContext(read("plan-import.js"), context);
+  const result = vm.runInContext(`parsePlanDays([
+    "Lunes", "8 km CCS", "Ritmos aeróbicos", "CCS/CCM/CCR",
+    "4:50 / 4:30 / 4:20", "Mati/Pato 4:30 / 4:10 / 4:00"
+  ], 7)`, context);
+  assert.equal(result.groupPaces.ccs, "4:50");
+  assert.equal(result.assignments.length, 2);
+  assert.equal(result.assignments[1].alias, "Pato");
+  assert.equal(result.assignments[1].paces.ccs, "4:30");
+});
