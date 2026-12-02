@@ -333,7 +333,7 @@ window.TeamFosterAuth = {
     const batchSize = 100;
     for (let offset = 0; ; offset += batchSize) {
       const { data, error } = await db.from("athlete_workouts")
-        .select("id,workout_date,title,description,is_rest,planned_km,workout_completions(actual_km)")
+        .select("id,group_plan_id,workout_date,title,description,is_rest,planned_km,workout_completions(actual_km)")
         .eq("athlete_id", accountId)
         .gte("workout_date", start)
         .lte("workout_date", end)

@@ -140,10 +140,7 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .widget-phone img{display:block;width:100%;height:auto;border-radius:12px;background:#111315}
 .widget-phone-icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
 .widget-phone-icons span{text-align:center;font-size:8px;white-space:nowrap}
-.widget-phone-icons i{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 3px;border-radius:8px;font:normal 17px/1 system-ui;background:#146fb8}
-.widget-phone-icons span:nth-child(2) i{background:#6d45a5}
-.widget-phone-icons span:nth-child(3) i{background:#a14c25}
-.widget-phone-icons span:nth-child(4) i{background:#24674c}
+.widget-phone-icons svg{display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:7px}
 .widget-slides figcaption{text-align:center;margin:8px 0 0}
 .widget-carousel-controls{display:flex;align-items:center;justify-content:space-between}
 .widget-carousel-controls button{min-width:44px;min-height:44px}
@@ -317,7 +314,7 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-setup"></script>
+<script src="auth.js?v=20261202-widget"></script>
 <script src="athletes.js?v=administracion-7"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
@@ -1588,11 +1585,18 @@ startTeamFoster();
     <summary>Cómo instalarlo en iPhone</summary>
     <ol class="widget-guide-steps">
       <li>Instalá <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li>
-      <li>Abrí el <a href="widgets/team-foster-scriptable.txt" target="_blank" rel="noopener">código de Team Foster</a> y copialo. En Scriptable, tocá +, pegalo y guardalo como «Team Foster».</li>
-      <li>Copiá la planificación completa de WhatsApp. Ejecutá el script, elegí «Pegar planificación de WhatsApp» y guardala.</li>
+      <li>Abrí el <a href="widgets/team-foster-scriptable.txt?v=2" download="Team Foster Scriptable.txt" target="_blank" rel="noopener">código de Team Foster</a> y copialo. En Scriptable, tocá +, pegalo y guardalo como «Team Foster».</li>
+      <li>Abrí tu plan en TXT y copialo. Ejecutá el script, elegí «Pegar planificación» y guardala.
+        <button id="widgetPlanText" type="button" class="link">Ver plan en TXT</button>
+        <div id="widgetPlanOutput" hidden>
+          <textarea id="widgetPlanValue" aria-label="Plan personal en TXT" readonly rows="5"></textarea>
+          <button type="button" class="link" id="copyWidgetPlan">Copiar TXT</button>
+        </div>
+        <p id="widgetPlanStatus" class="muted" role="status"></p>
+      </li>
       <li>Mantené presionada la pantalla de inicio, elegí Editar → Agregar widget → Scriptable y seleccioná el tamaño mediano (4 × 2) o grande (4 × 4). En «Editar widget», elegí el script Team Foster.</li>
     </ol>
-    <p class="muted">Cuando te llegue un plan nuevo, volvé a pegarlo en Scriptable.</p>
+    <p class="muted">Cuando se publique una quincena nueva, copiá el TXT actualizado y volvé a pegarlo en Scriptable. Si ya usabas el widget, actualizá el código del paso 2 para leer el TXT personal.</p>
   </details>
   <form method="dialog"><button type="submit" class="primary">Cerrar</button></form>
 </dialog>
@@ -1611,13 +1615,90 @@ function selectWidgetPreview(index) {
       <div class="widget-phone-top" aria-hidden="true"><span>9:41</span><span>▮▮▮ ◒ ▰</span></div>
       <img src="widgets/${file}.png" alt="${label} en una pantalla de inicio de iPhone" width="${width}" height="${height}">
       <div class="widget-phone-icons" aria-hidden="true">
-        <span><i>◐</i>Tiempo</span><span><i>♫</i>Música</span><span><i>◈</i>Fotos</span><span><i>✦</i>Mapas</span>
+        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#287ddd"/><circle cx="19" cy="12" r="5" fill="#ffda55"/><path d="M8 23a4 4 0 0 1 0-8 5 5 0 0 1 9 1 3.5 3.5 0 1 1 1 7Z" fill="#fff"/></svg>Tiempo</span>
+        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#f8f9fb"/><path d="M0 0h32v9H0Z" fill="#ff4d54"/><path d="M9 17h14M9 22h14M9 27h10" stroke="#d4a83d" stroke-width="2"/></svg>Notas</span>
+        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#fafafa"/><circle cx="16" cy="16" r="11" fill="#1b1d21"/><path d="M16 8v8l5 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="16" r="1.3" fill="#ff8148"/></svg>Reloj</span>
+        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#eaf1e5"/><path d="M0 25 32 7M9 0l11 32" stroke="#fff" stroke-width="5"/><path d="M0 25 32 7" stroke="#f4cb50" stroke-width="2"/><circle cx="19" cy="15" r="7" fill="#1986ff"/><path d="m19 10 3 8-3-2-3 2Z" fill="#fff"/></svg>Mapas</span>
       </div>
     </div>
     <figcaption>${label}</figcaption>
   </figure>`;
   $("widgetPreviewNumber").textContent = (widgetPreviewIndex + 1) + " de " + widgetPreviews.length;
 }
+function widgetPersonalText(workouts, paces, today, group) {
+  const current = workouts.find(workout => workout.workout_date === today && workout.group_plan_id);
+  const upcoming = workouts.find(workout => workout.workout_date > today && workout.group_plan_id);
+  const selected = current ?? upcoming;
+  const days = {};
+  for (const workout of workouts) {
+    if (selected ? workout.group_plan_id !== selected.group_plan_id : workout.workout_date < today) continue;
+    const day = workout.workout_date.split("-").map(Number).join("-");
+    const entry = days[day] ??= { partes: [] };
+    if (workout.is_rest) {
+      if (!entry.partes.length) entry.partes.push("Descanso");
+      continue;
+    }
+    if (entry.partes[0] === "Descanso") entry.partes.length = 0;
+    const text = workout.description || workout.title || "";
+    const parts = text.split(/\r?\n|\s*\+\s*/).map(part => part.trim()).filter(Boolean);
+    entry.partes.push(...parts.filter(part => /^\d/.test(part)));
+    if (!entry.partes.length && Number(workout.planned_km) > 0) entry.partes.push(workout.planned_km + " km");
+  }
+  for (const [day, entry] of Object.entries(days)) if (!entry.partes.length) delete days[day];
+  if (!Object.keys(days).length) return "";
+  const ritmos = Object.fromEntries(["ccs", "ccm", "ccr"].map(key => [key.toUpperCase(), paces?.[key] || ""]));
+  return "TEAM FOSTER WIDGET 1\n" + JSON.stringify({
+    dias: days, ritmos, raw: group == null ? "" : "Grupo " + group
+  }, null, 2);
+}
+
+$("widgetPlanText").addEventListener("click", async event => {
+  const profile = currentProfile;
+  if (!profile) return;
+  const button = event.currentTarget;
+  const status = $("widgetPlanStatus");
+  const output = $("widgetPlanOutput");
+  output.hidden = true;
+  button.disabled = true;
+  status.textContent = "Buscando tu plan…";
+  try {
+    const today = workoutToday();
+    const [workouts, paces] = await Promise.all([
+      TF.workouts(profile.id, workoutDateKey(addWorkoutDays(today, -13)), workoutDateKey(addWorkoutDays(today, 27))),
+      TF.paces(profile.id)
+    ]);
+    if (profile !== currentProfile || !$("widgetGuide").open) return;
+    const text = widgetPersonalText(workouts, paces, workoutDateKey(today), profile.group_number);
+    if (!text) {
+      status.textContent = "Todavía no tenés un plan publicado para exportar.";
+      return;
+    }
+    $("widgetPlanValue").value = text;
+    output.hidden = false;
+    status.textContent = "";
+  } catch {
+    status.textContent = "No se pudo cargar tu plan. Reintentá.";
+  } finally {
+    button.disabled = false;
+  }
+});
+$("copyWidgetPlan").addEventListener("click", async () => {
+  const field = $("widgetPlanValue");
+  try {
+    await navigator.clipboard.writeText(field.value);
+    $("widgetPlanStatus").textContent = "TXT copiado.";
+  } catch {
+    field.focus();
+    field.select();
+    $("widgetPlanStatus").textContent = "Seleccioná Copiar en el menú del iPhone.";
+  }
+});
+$("widgetGuide").addEventListener("close", () => {
+  $("widgetPlanValue").value = "";
+  $("widgetPlanOutput").hidden = true;
+  $("widgetPlanStatus").textContent = "";
+});
+
 let widgetSwipeStart;
 $("widgetSlides").addEventListener("touchstart", event => {
   const touch = event.touches[0];
