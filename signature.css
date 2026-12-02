@@ -183,19 +183,19 @@
 
 /* Keep the full signature in Help and use a smaller version in the login. */
 .ms-signature-login .ms-signature {
-  margin: 12px auto 0;
-  max-width: 225px;
-  padding: 0 10px 8px;
+  margin: 6px auto 0;
+  max-width: 180px;
+  padding: 0 6px 2px;
 }
-.ms-signature-login .ms-trigger { height: 52px; }
-.ms-signature-login .ms-puzzle { width: 76px; height: 52.25px; }
+.ms-signature-login .ms-trigger { height: 44px; }
+.ms-signature-login .ms-puzzle { width: 60px; height: 41.25px; }
 .ms-signature-login .ms-brand { gap: 6px; }
-.ms-signature-login .ms-logo { width: 26px; height: 26px; }
-.ms-signature-login .ms-wordmark { font-size: 17px; padding-bottom: 6px; }
+.ms-signature-login .ms-logo { width: 22px; height: 22px; }
+.ms-signature-login .ms-wordmark { font-size: 15px; padding-bottom: 5px; }
 .ms-signature-login .ms-underline { height: 6px; }
 .ms-signature-login .ms-code { font-size: 12px; letter-spacing: .8px; margin: 3px 0; }
 .ms-signature-login .ms-mystery { font-size: 10px; margin: 3px 0 6px; }
-.ms-signature-login .ms-divider { margin: 7px 0; }
+.ms-signature-login .ms-divider { margin: 5px 0; }
 .ms-signature-login .ms-message { font-size: 10px; margin-bottom: 3px; }
 .ms-signature-login .ms-question,
 .ms-signature-login .ms-credit { font-size: 10px; }
