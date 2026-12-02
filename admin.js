@@ -17,8 +17,7 @@ function ownPlanDetailsForm(profile) {
 
 let adminReportPeriod = "week";
 
-function adminReport(rows, start, end) {
-  const range = workoutRangeLabel.formatRange(start, end);
+function adminReport(rows, start, end, available) {
   const period = `<label>Período<select id="adminReportPeriod">
     <option value="week" ${adminReportPeriod === "week" ? "selected" : ""}>Esta semana</option>
     <option value="month" ${adminReportPeriod === "month" ? "selected" : ""}>Este mes</option>
@@ -42,7 +41,10 @@ function adminReport(rows, start, end) {
   }
   return `<h2>Seguimiento de entrenamientos</h2>
     <article class="admin-report">
-      ${period}<p class="muted">${range} · Hasta hoy. Cuenta lo que cada atleta marcó como realizado.</p>
+      ${period}
+      ${available ? `<p class="muted">${workoutRangeLabel.formatRange(start, end)} · Hasta hoy. Cuenta lo que cada atleta marcó como realizado.</p>`
+        : '<p class="muted">Las estadísticas empiezan el 21 de diciembre de 2026.</p>'}
+      ${!available ? "" : `
       ${rows == null ? '<p>No se pudo cargar el reporte.</p><button class="link" type="button" onclick="render()">Reintentar</button>'
         : !rows.length ? '<p>Todavía no hay atletas activos.</p>' : `
         ${summary(totals(rows))}
@@ -51,7 +53,7 @@ function adminReport(rows, start, end) {
           ${summary(totals(athletes))}
           <ul>${athletes.map(athlete => `<li><b>${safe(athlete.full_name)}</b>${summary(totals([athlete]))}</li>`).join("")}</ul>
         </details>`).join("")}
-      `}
+      `}`}
     </article>`;
 }
 
@@ -62,12 +64,12 @@ function adminDashboard({ reports }, plans, workoutReport) {
   return `
     <small class="cyan">ADMINISTRACIÓN</small>
     <h1>Hola, ${safe(currentProfile.full_name?.trim().split(/\s+/)[0] || "Administrador")}</h1>
-    ${workoutReport}
     <h2>Pendientes</h2>
     <article class="row"><div><b>Pagos por confirmar</b><br><small>${reports.filter(report => report.month_key > settledDuesThrough).length} por confirmar</small></div>
       <button type="button" class="link" onclick="go(6)">Ver cuotas ›</button></article>
     <article class="row"><div><b>Planes por publicar</b><br><small>${published.length} de 7 grupos publicados</small></div>
-      <button type="button" class="link" onclick="go(7)">Ver planes ›</button></article>`;
+      <button type="button" class="link" onclick="go(7)">Ver planes ›</button></article>
+    ${workoutReport}`;
 }
 
 function adminPlansScreen(plans, members) {

@@ -290,7 +290,7 @@ function go(nextPage) {
 <script src="athletes.js?v=administracion-6"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
-<script src="admin.js?v=20261202-dash"></script>
+<script src="admin.js?v=20261202-cutoff"></script>
 <script src="plan-import.js?v=7"></script>
 <script src="notifications.js?v=20261201"></script>
 <script src="screen-lock.js?v=1"></script>
@@ -896,10 +896,15 @@ render = async function() {
       html = adminPlansScreen(plans, members);
     }
     if (selectedPage === 8) {
-      const [start, end] = workoutRange(adminReportPeriod);
-      const report = TF.adminWorkoutReport(workoutDateKey(start), workoutDateKey(end)).catch(() => null);
+      const [periodStart, end] = workoutRange(adminReportPeriod);
+      const cutoff = new Date("2026-12-21T00:00:00Z");
+      const start = periodStart < cutoff ? cutoff : periodStart;
+      const available = workoutToday() >= start;
+      const report = available
+        ? TF.adminWorkoutReport(workoutDateKey(start), workoutDateKey(end)).catch(() => null)
+        : null;
       const [dues, plans, rows] = await Promise.all([TF.adminDues(), TF.groupPlans(), report]);
-      html = adminDashboard(dues, plans, adminReport(rows, start, end));
+      html = adminDashboard(dues, plans, adminReport(rows, start, end, available));
     }
 
   } catch (error) {
