@@ -134,6 +134,9 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps li{margin-block:12px}
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
+.developer-activity-list{list-style:none;margin:0;padding:0}
+.developer-activity-list li{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--border)}
+.developer-activity-list small{font-size:11px}
 .setup-guide-title{font-size:inherit;font-weight:inherit;margin:14px 0 0}
 #widgetGuide{width:min(400px,calc(100% - 24px))}
 .widget-slides figure{margin:10px 0 0}
@@ -326,6 +329,9 @@ const installInviteLink = new URL(location.href).searchParams.has("invite_token"
 let page = 0;
 let render;
 function go(nextPage) {
+  const actions = ["opened_home", "opened_plan", "opened_progress", "opened_dues",
+    "opened_profile", "opened_athletes", "opened_admin_dues", "opened_admin_plans", "opened_admin_home"];
+  if (nextPage !== page && actions[nextPage] && currentProfile) logActivity(actions[nextPage]);
   if (page === 1 || nextPage === 1) planWeekData = null;
   page = nextPage;
   render();
@@ -334,13 +340,13 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-widget"></script>
+<script src="auth.js?v=20261202-activity"></script>
 <script src="athletes.js?v=administracion-7"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
 <script src="admin.js?v=20261202-cutoff"></script>
 <script src="plan-import.js?v=8"></script>
-<script src="notifications.js?v=20261202-confirm"></script>
+<script src="notifications.js?v=20261202-activity"></script>
 <script src="screen-lock.js?v=1"></script>
 
 <script src="signature.js?v=2"></script>
@@ -713,6 +719,7 @@ async function login(event) {
       $("loginEmail").value,
       $("loginPassword").value
     );
+    logActivity("signed_in");
 
     await loadProfile();
 
@@ -769,6 +776,7 @@ async function loadProfile() {
   renderHeader();
   await render();
   maybeShowSetup();
+  recordInstalledApp();
 }
 
 function showSetup() {
@@ -940,22 +948,77 @@ function duesLaunchNotice() {
     </article>`;
 }
 
-function developerScreen() {
-  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const push = !localPushSupported() ? "No disponible en este navegador" : {
-    granted: "Permitidas en este dispositivo",
-    denied: "Bloqueadas en este dispositivo",
-    default: "Permiso pendiente"
-  }[Notification.permission];
+const activityLabels = {
+  signed_in: "Inició sesión", signed_out: "Solicitó cerrar sesión",
+  account_activated: "Activó su cuenta", password_changed: "Cambió su contraseña",
+  installed: "Agregó Team Foster a Inicio", face_lock_on: "Activó el bloqueo biométrico",
+  face_lock_off: "Desactivó el bloqueo biométrico", push_on: "Activó las notificaciones",
+  push_off: "Desactivó las notificaciones", light_theme: "Cambió a modo claro",
+  dark_theme: "Cambió a modo oscuro", push_preferences: "Cambió las preferencias de avisos",
+  plan_view: "Cambió la vista de Plan", workout_saved: "Registró un entrenamiento",
+  progress_reset: "Restableció su progreso", payment_reported: "Informó un pago",
+  payment_managed: "Gestionó una cuota", profile_updated: "Actualizó su perfil",
+  avatar_updated: "Cambió su foto", athlete_invited: "Invitó a un atleta",
+  athlete_created: "Creó una cuenta de atleta", athlete_updated: "Editó un perfil de atleta",
+  plan_details_updated: "Editó datos de un plan", plan_draft_saved: "Guardó un borrador",
+  plan_published: "Publicó un plan", plan_removed: "Eliminó un plan",
+  opened_home: "Abrió Inicio", opened_plan: "Abrió Plan", opened_progress: "Abrió Progreso",
+  opened_dues: "Abrió Cuotas", opened_profile: "Abrió Perfil", opened_athletes: "Abrió Atletas",
+  opened_admin_plans: "Abrió Planes de administración", opened_admin_dues: "Abrió Cuotas de administración",
+  opened_admin_home: "Abrió Inicio de administración", widget_exported: "Exportó el plan para el widget"
+};
 
-  return `
-    <h1>Configuración de la app</h1>
+function logActivity(action) {
+  TF.recordActivity(action).catch(() => {});
+}
+
+async function recordInstalledApp(detected = false) {
+  const profile = currentProfile;
+  if (!profile || !detected && !matchMedia("(display-mode: standalone)").matches && navigator.standalone !== true) return;
+  const key = "team-foster-install-logged:" + profile.id;
+  try {
+    if (localStorage.getItem(key) === "1") return;
+    if (await TF.recordActivity("installed")) localStorage.setItem(key, "1");
+  } catch {}
+}
+window.addEventListener("appinstalled", () => recordInstalledApp(true));
+
+const activityDate = new Intl.DateTimeFormat("es-AR", {
+  dateStyle: "short", timeStyle: "short", timeZone: "America/Argentina/Buenos_Aires"
+});
+
+function activityRows(rows) {
+  return rows.map(row => `<li><small>${safe(activityDate.format(new Date(row.occurred_at)))}</small>
+    <strong>${safe(row.actor || "Cuenta sin nombre")}</strong>
+    <span>${safe(activityLabels[row.action] ?? "Registró actividad")}</span></li>`).join("");
+}
+
+function developerScreen(rows) {
+  return `<h1>Actividad de usuarios</h1>
     <article>
-      <h2>Diagnóstico</h2>
-      <p>Aplicación instalada: <strong>${installed ? "Sí" : "No"}</strong></p>
-      <p>Notificaciones: <strong>${push}</strong></p>
-      <button type="button" class="link" onclick="go(4)">Abrir preferencias de mi cuenta</button>
+      <p class="muted">Desde el 2 de diciembre de 2026 a las 18:00 · Hora argentina.</p>
+      ${rows == null ? '<p>No se pudo cargar el historial.</p><button type="button" class="link" onclick="render()">Reintentar</button>'
+        : !rows.length ? '<p>Todavía no hay actividad registrada.</p>'
+        : `<ol id="developerActivityList" class="developer-activity-list">${activityRows(rows)}</ol>
+          <button type="button" class="link" id="developerActivityMore" data-before="${safe(rows.at(-1).event_id)}" ${rows.length < 75 ? "hidden" : ""}>Ver más</button>
+          <p id="developerActivityStatus" role="status" class="muted"></p>`}
     </article>`;
+}
+
+async function loadMoreActivity(event) {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const rows = await TF.developerActivity(button.dataset.before);
+    if (!button.isConnected) return;
+    $("developerActivityList").insertAdjacentHTML("beforeend", activityRows(rows));
+    button.hidden = rows.length < 75;
+    if (rows.length) button.dataset.before = rows.at(-1).event_id;
+  } catch {
+    if (button.isConnected) $("developerActivityStatus").textContent = "No se pudo cargar más actividad.";
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function showTemporaryPassword() {
@@ -1083,7 +1146,7 @@ render = async function() {
         go(0);
         return;
       }
-      html = developerScreen();
+      html = developerScreen(await TF.developerActivity().catch(() => null));
     }
 
     if (selectedPage >= 5 && selectedPage <= 8 && (!adminMode || !isAdmin(p))) {
@@ -1167,13 +1230,18 @@ render = async function() {
     adminReportPeriod = event.currentTarget.value;
     render();
   });
+  $("developerActivityMore")?.addEventListener("click", loadMoreActivity);
   $("profileThemeForm")?.addEventListener("submit", event => {
     event.preventDefault();
     const form = event.currentTarget;
     saveProfileTheme(form.elements.theme.value, form.querySelector('[role="status"]'));
   });
-  $("toggleScreenLock")?.addEventListener("click", event =>
-    screenLock.toggle(event.currentTarget, $("screenLockFeedback")));
+  $("toggleScreenLock")?.addEventListener("click", async event => {
+    const wasEnabled = screenLock.enabled();
+    await screenLock.toggle(event.currentTarget, $("screenLockFeedback"));
+    const enabled = screenLock.enabled();
+    if (wasEnabled !== enabled && currentProfile === p) logActivity(enabled ? "face_lock_on" : "face_lock_off");
+  });
   $("enableDevicePush")?.addEventListener("click", toggleDevicePush);
   updateDevicePushButton();
   $("profilePasswordForm")?.addEventListener("submit", event => changeProfilePassword(event, p.id));
@@ -1497,6 +1565,7 @@ async function changeProfilePassword(event, accountId) {
 async function logout() {
   try {
     await removeDevicePushOnLogout().catch(() => {});
+    if (currentProfile) await TF.recordActivity("signed_out").catch(() => {});
     await TF.logout();
     if (currentProfile) screenLock.forget(currentProfile.id);
     renderVersion++;
@@ -1719,6 +1788,7 @@ $("widgetPlanText").addEventListener("click", async event => {
       return;
     }
     $("widgetPlanValue").value = text;
+    logActivity("widget_exported");
     output.hidden = false;
     status.textContent = "";
   } catch {

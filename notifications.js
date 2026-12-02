@@ -70,6 +70,7 @@ async function toggleDevicePush(event) {
     if (existing) {
       await existing.unsubscribe();
       await TF.devicePush("unsubscribe", { endpoint: existing.endpoint }).catch(() => {});
+      TF.recordActivity("push_off").catch(() => {});
       announce("Avisos desactivados en este dispositivo.");
       return;
     }
@@ -90,6 +91,7 @@ async function toggleDevicePush(event) {
       await subscription.unsubscribe();
       throw error;
     }
+    TF.recordActivity("push_on").catch(() => {});
     announce("Avisos activados en este dispositivo.");
   } catch (error) {
     announce(error.name === "NotAllowedError"
