@@ -144,6 +144,7 @@ document.getElementById("app").addEventListener("click", event => {
     after.hidden = false;
     name.setAttribute("aria-hidden", "false");
     name.tabIndex = 0;
+    signature.dispatchEvent(new CustomEvent("signaturerevealed", { bubbles: true, detail: after.id }));
     navigator.vibrate?.(20);
   }, reducedMotion ? 0 : 750));
 });

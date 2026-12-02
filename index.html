@@ -352,7 +352,7 @@ function go(nextPage) {
 <script src="notifications.js?v=20261202-activity"></script>
 <script src="screen-lock.js?v=1"></script>
 
-<script src="signature.js?v=2"></script>
+<script src="signature.js?v=3"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -585,7 +585,7 @@ function profileScreen(profile) {
           </summary>
           ${content ?? '<div class="muted">Esta opción todavía no está disponible.</div>'}
         </details>`).join("")}
-      <details>
+      <details id="profileHelp">
         <summary>${profileIcon("help-chat")}<span>Ayuda</span>${profileIcon("chevron-right", "profile-arrow")}</summary>
         <div>${fosterSignature("help-signature", supportWhatsApp)}</div>
       </details>
@@ -957,8 +957,8 @@ function duesLaunchNotice() {
 const activityLabels = {
   signed_in: "Inició sesión", signed_out: "Solicitó cerrar sesión",
   account_activated: "Activó su cuenta", password_changed: "Cambió su contraseña",
-  installed: "Agregó Team Foster a Inicio", face_lock_on: "Activó el bloqueo biométrico",
-  face_lock_off: "Desactivó el bloqueo biométrico", push_on: "Activó las notificaciones",
+  installed: "Agregó Team Foster a Inicio", face_lock_on: "Activó Face ID o el desbloqueo del dispositivo",
+  face_lock_off: "Desactivó Face ID o el desbloqueo del dispositivo", push_on: "Activó las notificaciones",
   push_off: "Desactivó las notificaciones", push_accepted: "Envío de notificación aceptado",
   push_opened: "Abrió una notificación", light_theme: "Cambió a modo claro",
   dark_theme: "Cambió a modo oscuro", push_preferences: "Cambió las preferencias de avisos",
@@ -972,7 +972,10 @@ const activityLabels = {
   opened_home: "Abrió Inicio", opened_plan: "Abrió Plan", opened_progress: "Abrió Progreso",
   opened_dues: "Abrió Cuotas", opened_profile: "Abrió Perfil", opened_athletes: "Abrió Atletas",
   opened_admin_plans: "Abrió Planes de administración", opened_admin_dues: "Abrió Cuotas de administración",
-  opened_admin_home: "Abrió Inicio de administración", widget_exported: "Exportó el plan para el widget"
+  opened_admin_home: "Abrió Inicio de administración", widget_exported: "Exportó el plan para el widget",
+  help_opened: "Abrió Ayuda", signature_revealed: "Reveló la firma en Ayuda",
+  help_whatsapp_opened: "Tocó el acceso a WhatsApp en Ayuda",
+  widget_guide_opened: "Abrió la guía del widget", setup_guide_opened: "Abrió la guía de configuración"
 };
 
 function logActivity(action) {
@@ -1266,6 +1269,9 @@ render = async function() {
     }, 30000);
   }
   if ($("profilePersonalForm")) bindProfileDetails(p);
+  $("profileHelp")?.addEventListener("toggle", event => {
+    if (event.currentTarget.open) logActivity("help_opened");
+  });
   $("adminReportPeriod")?.addEventListener("change", event => {
     adminReportPeriod = event.currentTarget.value;
     render();
@@ -1320,7 +1326,11 @@ $("app").addEventListener("submit", async event => {
   }
 });
 $("app").addEventListener("submit", submitWorkout);
+$("app").addEventListener("signaturerevealed", event => {
+  if (currentProfile && event.detail === "help-signature-after") logActivity("signature_revealed");
+});
 $("app").addEventListener("click", async event => {
+  if (currentProfile && event.target.closest("#profileHelp .ms-wordmark")) logActivity("help_whatsapp_opened");
   const themeSwitch = event.target.closest("[data-theme-switch]");
   if (themeSwitch) {
     const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -1328,12 +1338,13 @@ $("app").addEventListener("click", async event => {
     return;
   }
   if (event.target.closest("[data-open-setup]")) {
-    showSetup();
+    if (showSetup()) logActivity("setup_guide_opened");
     return;
   }
   if (event.target.closest("[data-open-widget]")) {
     selectWidgetPreview(0);
     $("widgetGuide").showModal();
+    logActivity("widget_guide_opened");
     return;
   }
   const remove = event.target.closest("[data-remove-latest-plan]");
