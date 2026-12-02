@@ -5,7 +5,7 @@
   margin: 24px auto;
   padding: 24px 16px;
   box-sizing: border-box;
-  background: #0D0E11;
+  background: transparent;
   border-radius: 20px;
   text-align: center;
   font-family: -apple-system, BlinkMacSystemFont,
@@ -180,3 +180,30 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+/* Keep the full signature in Help and use a smaller version in the login. */
+.ms-signature-login .ms-signature {
+  margin: 12px auto 0;
+  max-width: 225px;
+  padding: 0 10px 8px;
+}
+.ms-signature-login .ms-trigger { height: 52px; }
+.ms-signature-login .ms-puzzle { width: 76px; height: 52.25px; }
+.ms-signature-login .ms-brand { gap: 6px; }
+.ms-signature-login .ms-logo { width: 26px; height: 26px; }
+.ms-signature-login .ms-wordmark { font-size: 17px; padding-bottom: 6px; }
+.ms-signature-login .ms-underline { height: 6px; }
+.ms-signature-login .ms-code { font-size: 12px; letter-spacing: .8px; margin: 3px 0; }
+.ms-signature-login .ms-mystery { font-size: 10px; margin: 3px 0 6px; }
+.ms-signature-login .ms-divider { margin: 7px 0; }
+.ms-signature-login .ms-message { font-size: 10px; margin-bottom: 3px; }
+.ms-signature-login .ms-question,
+.ms-signature-login .ms-credit { font-size: 10px; }
+
+:root[data-theme="light"] .ms-wordmark,
+:root[data-theme="light"] .ms-code { color: var(--ink); }
+:root[data-theme="light"] .ms-mystery,
+:root[data-theme="light"] .ms-message,
+:root[data-theme="light"] .ms-question { color: var(--muted); }
+:root[data-theme="light"] .ms-divider { background: var(--border); }
+:root[data-theme="light"] .ms-credit { color: #00688d; }
