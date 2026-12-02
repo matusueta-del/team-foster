@@ -133,6 +133,23 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
 .setup-guide-title{font-size:inherit;font-weight:inherit;margin:14px 0 0}
+#widgetGuide{width:min(400px,calc(100% - 24px))}
+.widget-slides figure{margin:10px 0 0}
+.widget-phone{width:min(100%,265px);margin:auto;border:4px solid #15191e;border-radius:25px;padding:10px 12px 12px;color:#fff;background:linear-gradient(145deg,#3a5e87,#112747 56%,#3d536f)}
+.widget-phone-top{display:flex;justify-content:space-between;font-size:10px;font-weight:700;padding:0 4px 8px}
+.widget-phone img{display:block;width:100%;height:auto;border-radius:12px;background:#111315}
+.widget-phone-icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
+.widget-phone-icons span{text-align:center;font-size:8px;white-space:nowrap}
+.widget-phone-icons i{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 3px;border-radius:8px;font:normal 17px/1 system-ui;background:#146fb8}
+.widget-phone-icons span:nth-child(2) i{background:#6d45a5}
+.widget-phone-icons span:nth-child(3) i{background:#a14c25}
+.widget-phone-icons span:nth-child(4) i{background:#24674c}
+.widget-slides figcaption{text-align:center;margin:8px 0 0}
+.widget-carousel-controls{display:flex;align-items:center;justify-content:space-between}
+.widget-carousel-controls button{min-width:44px;min-height:44px}
+.widget-guide-steps{padding-inline-start:20px}
+.widget-guide-steps li{margin:8px 0}
+
 .admin-modes{display:flex;gap:3px;padding:3px;border:1px solid var(--border);background:var(--surface);border-radius:14px}
 .admin-mode{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;padding:0}
 .admin-mode svg{color:var(--muted);width:19px;height:19px}
@@ -494,7 +511,7 @@ function profileScreen(profile) {
       </form>
       <h3 class="setup-guide-title">Para un mejor uso</h3>
       <button type="button" class="link" data-open-setup>Ver paso a paso</button></div>`],
-    ["Configurar widget", "layout-grid", '<div class="muted">Muy pronto</div>'],
+    ["Configurar widget", "layout-grid", '<div><button type="button" class="link" data-open-widget>¿Qué es un widget?</button></div>'],
     ["Bloqueo de pantalla", "face-scan", `
       <p class="muted">Bloquea la app después de 40 segundos sin actividad. Las notificaciones siguen activas.</p>
       <button type="button" class="primary" id="toggleScreenLock">${screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
@@ -1168,6 +1185,11 @@ $("app").addEventListener("click", async event => {
     showSetup();
     return;
   }
+  if (event.target.closest("[data-open-widget]")) {
+    selectWidgetPreview(0);
+    $("widgetGuide").showModal();
+    return;
+  }
   const remove = event.target.closest("[data-remove-latest-plan]");
   if (remove) {
     await removeLatestPlan(remove);
@@ -1551,6 +1573,70 @@ async function startTeamFoster() {
 }
 
 startTeamFoster();
+</script>
+
+<dialog id="widgetGuide" class="install-dialog" aria-labelledby="widgetGuideTitle">
+  <h2 id="widgetGuideTitle">¿Qué es un widget?</h2>
+  <p>Es una tarjeta en la pantalla de inicio del iPhone. Con el plan cargado, el widget cambia de día automáticamente, en el horario que permite iOS.</p>
+  <div id="widgetSlides" class="widget-slides" aria-label="Ejemplos de widgets"></div>
+  <div class="widget-carousel-controls">
+    <button type="button" class="link" data-widget-step="-1" aria-label="Ejemplo anterior">‹</button>
+    <span id="widgetPreviewNumber" role="status"></span>
+    <button type="button" class="link" data-widget-step="1" aria-label="Ejemplo siguiente">›</button>
+  </div>
+  <details>
+    <summary>Cómo instalarlo en iPhone</summary>
+    <ol class="widget-guide-steps">
+      <li>Instalá <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li>
+      <li>Abrí el <a href="widgets/team-foster-scriptable.txt" target="_blank" rel="noopener">código de Team Foster</a> y copialo. En Scriptable, tocá +, pegalo y guardalo como «Team Foster».</li>
+      <li>Copiá la planificación completa de WhatsApp. Ejecutá el script, elegí «Pegar planificación de WhatsApp» y guardala.</li>
+      <li>Mantené presionada la pantalla de inicio, elegí Editar → Agregar widget → Scriptable y seleccioná el tamaño mediano (4 × 2) o grande (4 × 4). En «Editar widget», elegí el script Team Foster.</li>
+    </ol>
+    <p class="muted">Cuando te llegue un plan nuevo, volvé a pegarlo en Scriptable.</p>
+  </details>
+  <form method="dialog"><button type="submit" class="primary">Cerrar</button></form>
+</dialog>
+<script>
+const widgetPreviews = [
+  ["mediano", "4 × 2 · Entrenamientos de hoy y mañana", 796, 379],
+  ["grande-series", "4 × 4 · Entrenamiento con series", 756, 796],
+  ["grande-opciones", "4 × 4 · Entrenamiento con alternativas", 756, 796]
+];
+let widgetPreviewIndex = 0;
+function selectWidgetPreview(index) {
+  widgetPreviewIndex = (index + widgetPreviews.length) % widgetPreviews.length;
+  const [file, label, width, height] = widgetPreviews[widgetPreviewIndex];
+  $("widgetSlides").innerHTML = `<figure>
+    <div class="widget-phone">
+      <div class="widget-phone-top" aria-hidden="true"><span>9:41</span><span>▮▮▮ ◒ ▰</span></div>
+      <img src="widgets/${file}.png" alt="${label} en una pantalla de inicio de iPhone" width="${width}" height="${height}">
+      <div class="widget-phone-icons" aria-hidden="true">
+        <span><i>◐</i>Tiempo</span><span><i>♫</i>Música</span><span><i>◈</i>Fotos</span><span><i>✦</i>Mapas</span>
+      </div>
+    </div>
+    <figcaption>${label}</figcaption>
+  </figure>`;
+  $("widgetPreviewNumber").textContent = (widgetPreviewIndex + 1) + " de " + widgetPreviews.length;
+}
+let widgetSwipeStart;
+$("widgetSlides").addEventListener("touchstart", event => {
+  const touch = event.touches[0];
+  widgetSwipeStart = [touch.clientX, touch.clientY];
+}, { passive: true });
+$("widgetSlides").addEventListener("touchend", event => {
+  if (!widgetSwipeStart) return;
+  const touch = event.changedTouches[0];
+  const dx = touch.clientX - widgetSwipeStart[0];
+  const dy = touch.clientY - widgetSwipeStart[1];
+  widgetSwipeStart = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+    selectWidgetPreview(widgetPreviewIndex + (dx < 0 ? 1 : -1));
+  }
+}, { passive: true });
+$("widgetGuide").addEventListener("click", event => {
+  const button = event.target.closest("[data-widget-step]");
+  if (button) selectWidgetPreview(widgetPreviewIndex + Number(button.dataset.widgetStep));
+});
 </script>
 
 <dialog id="setupGuide" class="install-dialog" aria-labelledby="setupGuideTitle">
