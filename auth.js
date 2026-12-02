@@ -6,7 +6,9 @@ const SUPABASE_KEY =
 
 const inviteFragment = new URLSearchParams(window.location.hash.slice(1));
 const hasInviteFragment = inviteFragment.get("type") === "invite";
-const hasRecoveryFragment = inviteFragment.get("type") === "recovery";
+const recoveryToken = inviteFragment.get("recovery_token");
+const hasRecoveryFragment = inviteFragment.has("recovery_token") ||
+  inviteFragment.get("type") === "recovery";
 if (hasInviteFragment || hasRecoveryFragment) {
   const cleanUrl = new URL(window.location.href);
   cleanUrl.hash = "";
@@ -34,7 +36,7 @@ window.TeamFosterAuth = {
   },
 
   async requestPasswordReset(email) {
-    const redirectTo = new URL(window.location.pathname, window.location.origin).href;
+    const redirectTo = new URL("/", window.location.origin).href;
     const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo });
     if (error) throw error;
   },
@@ -42,9 +44,11 @@ window.TeamFosterAuth = {
   async acceptRecovery() {
     const access_token = inviteFragment.get("access_token");
     const refresh_token = inviteFragment.get("refresh_token");
-    if (!access_token || !refresh_token) throw new Error("Enlace inválido");
-    const { data, error } = await db.auth.setSession({ access_token, refresh_token });
-    if (error || !data.user) throw error ?? new Error("Enlace inválido");
+    if (!recoveryToken && (!access_token || !refresh_token)) throw new Error("Enlace inválido");
+    const { data, error } = recoveryToken
+      ? await db.auth.verifyOtp({ token_hash: recoveryToken, type: "recovery" })
+      : await db.auth.setSession({ access_token, refresh_token });
+    if (error || !data.session || !data.user) throw error ?? new Error("Enlace inválido");
     return data.user.id;
   },
 
