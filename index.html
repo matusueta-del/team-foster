@@ -130,6 +130,7 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps li{margin-block:12px}
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
+.setup-guide-title{font-size:inherit;font-weight:inherit;margin:14px 0 0}
 .admin-modes{display:flex;gap:3px;padding:3px;border:1px solid var(--border);background:var(--surface);border-radius:14px}
 .admin-mode{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;padding:0}
 .admin-mode svg{color:var(--muted);width:19px;height:19px}
@@ -478,6 +479,7 @@ function profileScreen(profile) {
         <button type="submit" class="primary">Guardar apariencia</button>
         <p role="status" class="muted"></p>
       </form>
+      <h3 class="setup-guide-title">Para un mejor uso</h3>
       <button type="button" class="link" data-open-setup>Ver paso a paso</button></div>`],
     ["Configurar widget", "layout-grid", '<div class="muted">Muy pronto</div>'],
     ["Bloqueo de pantalla", "face-scan", `
