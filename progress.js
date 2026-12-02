@@ -210,7 +210,15 @@ function progressScreen(workouts, period, start, end) {
           aria-pressed="${key === period}">${label}</button>`).join("")}
     </div>
     <p class="center muted">${rangeLabel}</p>`;
-  if (!workouts.length) return header + '<article class="muted">No hay entrenamientos planificados para este período.</article>';
+  const reset = `<article>
+    <form data-reset-progress>
+      <button type="submit" class="link">Reiniciar mi progreso</button>
+      <p class="muted">Borra las marcas de entrenamientos completados y los kilómetros registrados de tu cuenta.</p>
+      <p class="muted" role="status" hidden></p>
+    </form>
+  </article>`;
+  if (!workouts.length) return header +
+    '<article class="muted">No hay entrenamientos planificados para este período.</article>' + reset;
 
   const { planned, actual, completed } = workoutTotals(workouts);
   const percent = planned > 0 ? Math.round(actual / planned * 100) : null;
@@ -246,7 +254,7 @@ function progressScreen(workouts, period, start, end) {
           </div>`).join("")}
       </div>
       <small class="workout-legend"><span>Planificados</span><span>Realizados</span></small>
-    </article>`;
+    </article>` + reset;
 }
 
 function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, planNotice, paces) {
@@ -304,6 +312,32 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, planN
 
 async function submitWorkout(event) {
   const form = event.target;
+  if (form.hasAttribute("data-reset-progress")) {
+    event.preventDefault();
+    if (!window.confirm("¿Reiniciar todo tu progreso? Se borrarán las marcas y kilómetros registrados.")) return;
+    const profile = currentProfile;
+    const status = form.querySelector('[role="status"]');
+    const button = form.querySelector("button");
+    button.disabled = true;
+    status.hidden = false;
+    status.textContent = "Reiniciando…";
+    try {
+      await TF.resetWorkoutProgress(profile.id);
+      if (form.isConnected && currentProfile === profile) {
+        await render();
+        const result = document.querySelector('[data-reset-progress] [role="status"]');
+        if (result) {
+          result.hidden = false;
+          result.textContent = "Progreso reiniciado.";
+        }
+      }
+    } catch {
+      status.textContent = "No se pudo reiniciar el progreso. Reintentá.";
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   if (!form.dataset.workoutId) return;
   event.preventDefault();
   const profile = currentProfile;

@@ -319,6 +319,13 @@ window.TeamFosterAuth = {
     }
   },
 
+  async resetWorkoutProgress(accountId) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId || profile.mustChangePassword) throw new Error("La sesión cambió");
+    const { error } = await db.rpc("reset_my_workout_progress");
+    if (error) throw error;
+  },
+
   async saveWorkoutCompletion(accountId, workoutId, distance, usePlannedDistance) {
     const profile = await this.profile();
     if (profile?.id !== accountId) throw new Error("La sesión cambió");
