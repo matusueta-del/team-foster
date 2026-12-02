@@ -23,9 +23,13 @@
 
   function show() {
     if (isInstalled() || dialog.open) return;
-    guide.hidden = true;
-    primary.hidden = false;
-    primary.textContent = ios ? "Agregar" : "Instalar app";
+    guide.hidden = !ios;
+    primary.hidden = ios;
+    primary.textContent = "Instalar app";
+    if (ios) {
+      guide.textContent = "En Safari, tocá Compartir → Agregar a Inicio. Si aparece «Abrir como app web», activalo y tocá Agregar.";
+      dialog.querySelector('form[method="dialog"] button').textContent = "Entendido";
+    }
     remember();
     dialog.showModal();
   }
@@ -49,9 +53,7 @@
         // Fall back to instructions if the browser cannot show its prompt.
       }
     }
-    guide.textContent = ios
-      ? "En Safari, tocá Compartir → Agregar a Inicio → Abrir como app web (si aparece) → Agregar."
-      : "En Chrome, tocá ⋮ → Instalar app o Agregar a la pantalla de inicio.";
+    guide.textContent = "En Chrome, tocá ⋮ → Instalar app o Agregar a la pantalla de inicio.";
     guide.hidden = false;
     primary.hidden = true;
   });
