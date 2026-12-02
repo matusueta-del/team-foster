@@ -2,13 +2,39 @@ const normalizePlanLabel = text => text.normalize("NFD").replace(/\p{Diacritic}/
 const importedPlanWeekdays = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
 function estimatedPlanDistance(lines) {
-  const text = normalizePlanLabel(lines.join(" + "));
-  if (/\b(?:o|alternativa)\b|recuperaci[oó]n.*\bm\b|\bx\s*\d+\s*(?:m\s*)?regenerativos/.test(text)) return null;
+  let text = normalizePlanLabel(lines.join(" + "));
+  if (/\b(?:o|alternativas?|opciones?)\b/.test(text)) return null;
+
+  let intervalMeters = 0;
+  let hasIntervals = false;
+  // An explicit recovery distance in a paired interval is repeated every time.
+  text = text.replace(
+    /\b(\d+)\s*[x×]\s*(\d+)\s*(?:m(?:ts?)?\b\.?|metros?\b)?\s*(?:(?:progresivos?|fuertes?|rapidos?)\s*)?[x×]\s*(\d+)\s*(?:m(?:ts?)?\b\.?|metros?\b)?\s*(?:regenerativos?|reg\b|suaves?|de\s+recuperacion)\b/g,
+    (_, count, work, recovery) => {
+      intervalMeters += Number(count) * (Number(work) + Number(recovery));
+      hasIntervals = true;
+      return " ";
+    }
+  );
+  // Leave unsupported recovery notation for manual review instead of undercounting.
+  if (/\brecuperacion\b[^+]*\b(?:m|mts?|metros?)\b|[x×]\s*\d+\s*(?:m(?:ts?)?\.?\s*)?regenerativ/.test(text)) {
+    return null;
+  }
+  text = text.replace(/\b(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*kms?\b/g, (_, count, distance) => {
+    intervalMeters += Number(count) * Number(distance.replace(",", ".")) * 1000;
+    hasIntervals = true;
+    return " ";
+  });
+  text = text.replace(/\b(\d+)\s*[x×]\s*(\d+)\b(?![\d:.,])\s*(?!\s*kms?\b)/g, (_, count, meters) => {
+    intervalMeters += Number(count) * Number(meters);
+    hasIntervals = true;
+    return " ";
+  });
+  if (/(?:\d\s*[x×]|[x×]\s*\d)/.test(text)) return null;
+
   const km = [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*kms?\b/g)];
-  const repeats = [...text.matchAll(/(\d+)\s*[x×]\s*(\d+)\b(?![\d:])/g)];
-  if (!km.length && !repeats.length) return null;
-  const distance = km.reduce((sum, match) => sum + Number(match[1].replace(",", ".")), 0) +
-    repeats.reduce((sum, match) => sum + Number(match[1]) * Number(match[2]) / 1000, 0);
+  if (!km.length && !hasIntervals) return null;
+  const distance = km.reduce((sum, match) => sum + Number(match[1].replace(",", ".")), intervalMeters / 1000);
   return Math.round(distance * 100) / 100;
 }
 
@@ -199,8 +225,6 @@ function previewPlanImport(form) {
   const people = [...form.querySelectorAll("[data-plan-member]")];
   assignments.replaceChildren();
   parsed.assignments.forEach(({ alias, paces }) => {
-    const matches = people.filter(person =>
-      [person.dataset.name, person.dataset.alias].some(name => name && normalizePlanLabel(name) === normalizePlanLabel(alias)));
     const label = document.createElement("label");
     label.className = "plan-import-alias";
     label.textContent = `${alias} · ${paces.ccs} / ${paces.ccm} / ${paces.ccr}`;
@@ -208,10 +232,13 @@ function previewPlanImport(form) {
     select.dataset.importPaces = JSON.stringify(paces);
     select.add(new Option("Elegir atleta", ""));
     people.forEach(person => select.add(new Option(person.dataset.name, person.dataset.planMember)));
-    select.add(new Option("Omitir de esta importación", "__ignore"));
-    select.value = matches.length === 1 ? matches[0].dataset.planMember : "";
+    select.add(new Option("Omitir en este plan", "__ignore"));
+    select.value = "__ignore";
     label.appendChild(select);
     assignments.appendChild(label);
   });
-  status.textContent = `${parsed.days.length} días preparados. Revisá las distancias y los alias antes de publicar.`;
+  const needsDistance = parsed.days.filter(day => !day.is_rest && day.planned_km == null).length;
+  status.textContent = `${parsed.days.length} días preparados.` +
+    (needsDistance ? ` Revisá ${needsDistance === 1 ? "el día sin distancia calculada" : "los " + needsDistance + " días sin distancia calculada"}.` : "") +
+    (parsed.assignments.length ? " Los alias se omiten salvo que elijas un atleta." : "");
 }
