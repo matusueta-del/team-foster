@@ -225,6 +225,9 @@ function previewPlanImport(form) {
   const people = [...form.querySelectorAll("[data-plan-member]")];
   assignments.replaceChildren();
   parsed.assignments.forEach(({ alias, paces }) => {
+    const normalizedAlias = normalizePlanLabel(alias);
+    const matches = people.filter(person =>
+      person.dataset.alias && normalizePlanLabel(person.dataset.alias) === normalizedAlias);
     const label = document.createElement("label");
     label.className = "plan-import-alias";
     label.textContent = `${alias} · ${paces.ccs} / ${paces.ccm} / ${paces.ccr}`;
@@ -233,12 +236,12 @@ function previewPlanImport(form) {
     select.add(new Option("Elegir atleta", ""));
     people.forEach(person => select.add(new Option(person.dataset.name, person.dataset.planMember)));
     select.add(new Option("Omitir en este plan", "__ignore"));
-    select.value = "__ignore";
+    select.value = matches.length === 1 ? matches[0].dataset.planMember : "__ignore";
     label.appendChild(select);
     assignments.appendChild(label);
   });
   const needsDistance = parsed.days.filter(day => !day.is_rest && day.planned_km == null).length;
   status.textContent = `${parsed.days.length} días preparados.` +
     (needsDistance ? ` Revisá ${needsDistance === 1 ? "el día sin distancia calculada" : "los " + needsDistance + " días sin distancia calculada"}.` : "") +
-    (parsed.assignments.length ? " Los alias se omiten salvo que elijas un atleta." : "");
+    (parsed.assignments.length ? " Revisá las asignaciones de alias antes de publicar." : "");
 }
