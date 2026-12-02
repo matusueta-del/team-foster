@@ -1,3 +1,6 @@
 /supabase/
 /.git/
 /README.md
+/.github/
+/checks/
+/wrangler.jsonc

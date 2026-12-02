@@ -1,0 +1,13 @@
+name: Team Foster
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: Verificar vistas de Team Foster
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --test checks/team-foster.test.cjs

@@ -925,6 +925,18 @@ function switchDeveloperMode() {
   go(9);
 }
 
+function duesAreOpen(today) {
+  return today >= "2027-01-01";
+}
+
+function duesLaunchNotice() {
+  return `<h1>Cuotas</h1>
+    <article>
+      <h2>Disponible desde el 1 de enero de 2027</h2>
+      <p>Hasta entonces, seguí manejando las cuotas como siempre.</p>
+    </article>`;
+}
+
 function developerScreen() {
   const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const push = !localPushSupported() ? "No disponible en este navegador" : {
@@ -1056,7 +1068,7 @@ render = async function() {
     }
 
     if (selectedPage === 3) {
-      html = athleteDuesScreen(await TF.payments(p.id));
+      html = duesAreOpen(workoutDateKey(workoutToday())) ? athleteDuesScreen(await TF.payments(p.id)) : duesLaunchNotice();
     }
 
     if (selectedPage === 4) {
@@ -1084,11 +1096,15 @@ render = async function() {
       html = athletePanel(roster, plans, safe);
     }
     if (selectedPage === 6) {
-      const overview = await TF.adminDues();
-      const directory = await Promise.all([TF.athletes(), TF.adminAthleteDetails(null, adminDuesMonth), TF.adminDuesStarts()])
-        .then(([athletes, payments, starts]) => adminDuesDirectory(athletes, payments, starts))
-        .catch(() => '<article><p>No se pudo cargar el listado de atletas.</p><button class="link" type="button" onclick="render()">Reintentar</button></article>');
-      html = adminDuesScreen(overview, directory);
+      if (!duesAreOpen(workoutDateKey(workoutToday()))) {
+        html = duesLaunchNotice();
+      } else {
+        const overview = await TF.adminDues();
+        const directory = await Promise.all([TF.athletes(), TF.adminAthleteDetails(null, adminDuesMonth), TF.adminDuesStarts()])
+          .then(([athletes, payments, starts]) => adminDuesDirectory(athletes, payments, starts))
+          .catch(() => '<article><p>No se pudo cargar el listado de atletas.</p><button class="link" type="button" onclick="render()">Reintentar</button></article>');
+        html = adminDuesScreen(overview, directory);
+      }
     }
     if (selectedPage === 7) {
       const [plans, members] = await Promise.all([
