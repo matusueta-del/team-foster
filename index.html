@@ -134,6 +134,9 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps li{margin-block:12px}
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
+.developer-activity-card h2{margin:0}
+.developer-activity-card [role="status"]:empty{display:none}
+.developer-activity-feed{max-block-size:55vh;overflow:auto}
 .developer-activity-list{list-style:none;margin:0;padding:0}
 .developer-activity-list li{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--border)}
 .developer-activity-list small{font-size:11px}
@@ -858,6 +861,7 @@ function restoreRefreshView(token) {
 }
 
 function refreshApp() {
+  if (page === 9 && developerMode) return refreshActivity();
   if (!window.confirm("¿Querés recargar Team Foster? Vas a volver a esta misma pantalla.")) return;
   const url = new URL(location.href);
   const token = Date.now().toString();
@@ -993,16 +997,49 @@ function activityRows(rows) {
     <span>${safe(activityLabels[row.action] ?? "Registró actividad")}</span></li>`).join("");
 }
 
+function developerActivityFeed(rows) {
+  if (rows == null) return '<p>No se pudo cargar el historial. Tocá Actualizar para reintentar.</p>';
+  if (!rows.length) return '<p>Todavía no hay actividad registrada.</p>';
+  return `<ol id="developerActivityList" class="developer-activity-list">${activityRows(rows)}</ol>
+    <button type="button" class="link" id="developerActivityMore" data-before="${safe(rows.at(-1).event_id)}" ${rows.length < 75 ? "hidden" : ""}>Ver más</button>`;
+}
+
 function developerScreen(rows) {
   return `<h1>Actividad de usuarios</h1>
-    <article>
+    <article class="developer-activity-card">
+      <div class="row">
+        <h2>Registros</h2>
+        <button type="button" class="link" id="refreshDeveloperActivity">Actualizar</button>
+      </div>
       <p class="muted">Desde el 2 de diciembre de 2026 a las 18:00 · Hora argentina.</p>
-      ${rows == null ? '<p>No se pudo cargar el historial.</p><button type="button" class="link" onclick="render()">Reintentar</button>'
-        : !rows.length ? '<p>Todavía no hay actividad registrada.</p>'
-        : `<ol id="developerActivityList" class="developer-activity-list">${activityRows(rows)}</ol>
-          <button type="button" class="link" id="developerActivityMore" data-before="${safe(rows.at(-1).event_id)}" ${rows.length < 75 ? "hidden" : ""}>Ver más</button>
-          <p id="developerActivityStatus" role="status" class="muted"></p>`}
+      <div id="developerActivityFeed" class="developer-activity-feed">${developerActivityFeed(rows)}</div>
+      <p id="developerActivityStatus" role="status" class="muted"></p>
     </article>`;
+}
+
+async function refreshActivity() {
+  if (page !== 9 || !developerMode || !isDeveloper(currentProfile) || $("screenLock").open) return;
+  const button = $("refreshDeveloperActivity");
+  const feed = $("developerActivityFeed");
+  const status = $("developerActivityStatus");
+  if (!button || button.disabled || !feed || !status) return;
+
+  button.disabled = true;
+  feed.setAttribute("aria-busy", "true");
+  status.textContent = "Actualizando…";
+  try {
+    const rows = await TF.developerActivity();
+    if (!feed.isConnected) return;
+    feed.innerHTML = developerActivityFeed(rows);
+    feed.scrollTop = 0;
+    $("developerActivityMore")?.addEventListener("click", loadMoreActivity);
+    status.textContent = "Registros actualizados.";
+  } catch {
+    if (feed.isConnected) status.textContent = "No se pudo actualizar. Reintentá.";
+  } finally {
+    button.disabled = false;
+    feed.removeAttribute("aria-busy");
+  }
 }
 
 async function loadMoreActivity(event) {
@@ -1231,6 +1268,7 @@ render = async function() {
     render();
   });
   $("developerActivityMore")?.addEventListener("click", loadMoreActivity);
+  $("refreshDeveloperActivity")?.addEventListener("click", refreshActivity);
   $("profileThemeForm")?.addEventListener("submit", event => {
     event.preventDefault();
     const form = event.currentTarget;
