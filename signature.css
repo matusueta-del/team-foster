@@ -1,0 +1,182 @@
+.ms-signature {
+  --accent: #00BFFF;
+  width: 100%;
+  max-width: 340px;
+  margin: 24px auto;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background: #0D0E11;
+  border-radius: 20px;
+  text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont,
+               "Segoe UI", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ms-trigger {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 90px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ms-puzzle {
+  position: absolute;
+  width: 128px;
+  height: 88px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: opacity .35s ease .45s;
+}
+
+.ms-piece {
+  fill: #777980;
+  transition:
+    transform .65s cubic-bezier(.22,1,.36,1),
+    fill .4s ease;
+}
+
+.ms-piece-left {
+  transform: translate(20px, 27px)
+             rotate(-15deg);
+  transform-origin: 25px 25px;
+}
+
+.ms-piece-right {
+  transform: translate(98px, 38px)
+             rotate(15deg);
+  transform-origin: 25px 25px;
+}
+
+.ms-signature.is-solved .ms-piece-left {
+  transform: translate(30px, 30px);
+  fill: var(--accent);
+}
+
+.ms-signature.is-solved .ms-piece-right {
+  transform: translate(80px, 30px);
+  fill: var(--accent);
+}
+
+.ms-signature.is-solved .ms-puzzle {
+  opacity: 0;
+}
+
+.ms-brand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .4s ease,
+              transform .4s ease;
+  pointer-events: none;
+}
+
+.ms-signature.is-solved .ms-brand {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: .75s;
+}
+
+.ms-logo {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.ms-wordmark {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 10px;
+  white-space: nowrap;
+  color: #FFFFFF;
+  font-size: 28px;
+  font-style: italic;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
+}
+
+.ms-firstname {
+  font-weight: 300;
+}
+
+.ms-lastname {
+  font-weight: 800;
+}
+
+.ms-underline {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 10px;
+}
+
+.ms-code {
+  color: #EEEEEE;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  margin: 8px 0;
+}
+
+.ms-mystery {
+  color: #929298;
+  font-size: 13px;
+  margin: 8px 0 18px;
+}
+
+.ms-divider {
+  width: 100%;
+  height: 1px;
+  background: #29292E;
+  margin: 16px 0;
+}
+
+.ms-message {
+  color: #929298;
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+
+.ms-question {
+  color: #B8B8BF;
+  font-size: 12px;
+  margin: 0;
+}
+
+.ms-credit {
+  color: var(--accent);
+  font-size: 12px;
+  margin: 0;
+}
+
+.ms-signature [hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-signature * {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* The revealed link sits above the puzzle button without nesting controls. */
+.ms-stage { position: relative; }
+.ms-wordmark { text-decoration: none; }
+.ms-wordmark[aria-hidden="false"] { pointer-events: auto; }
+.ms-signature :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
