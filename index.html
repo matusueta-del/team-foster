@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#111315"><link rel="manifest" href="manifest.json?v=3"><link rel="apple-touch-icon" sizes="180x180" href="foster-iphone-180.png"><meta name="apple-mobile-web-app-title" content="Team Foster"><title>Team Foster</title><script>
 try {
-  if (sessionStorage.getItem("team-foster-session-theme") === "light") {
+  if (localStorage.getItem("team-foster-theme") === "light") {
     document.documentElement.dataset.theme = "light";
     document.querySelector('meta[name="theme-color"]').content = "#f1f4f6";
   }
@@ -15,6 +15,7 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-title{margin:12px 0 20px}
 .profile-title h1,.profile-card-title h2{margin:0}
 .profile-icon{width:20px;height:20px;flex:none;color:var(--accent)}
+.profile-settings{border:0;background:none;padding:8px;display:grid;place-items:center}
 .profile-identity{text-align:center;margin:0 0 22px}
 .profile-identity .avatar{border:2px solid var(--accent);position:relative;padding:0}
 .profile-identity .avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
@@ -26,14 +27,12 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-identity h2{font-size:21px;margin:10px 0 5px;overflow-wrap:anywhere}
 .profile-role{margin:0;color:var(--accent);font-size:12px;font-weight:700;text-transform:uppercase}
 .profile-coach{margin:7px 0 0}
-.plan-pace-card{padding:12px 14px}
-.profile-card-title{margin-bottom:8px}
+.profile-card-title{margin-bottom:14px}
 .profile-pace-grid{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}
-.profile-pace-grid>div{padding:6px 4px}
-.profile-pace-grid b{font-size:clamp(17px,5vw,23px)}
+.profile-pace-grid b{font-size:clamp(19px,6vw,29px)}
 .profile-pace-grid .profile-unit{display:block}
-.profile-intensity{display:block;margin-top:2px}
-.profile-pace-note{margin:8px 0 0;font-size:12px}
+.profile-intensity{display:block;margin-top:6px}
+.profile-pace-note{margin:13px 0 0}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
 .profile-menu details+details{border-top:1px solid var(--border)}
 .profile-menu summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
@@ -115,40 +114,6 @@ summary.plan-row{cursor:pointer;list-style:none}
 .notification-option input:checked::before{left:19px;background:var(--on-accent)}
 .notification-options p:empty{display:none}
 select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border:1px solid var(--track);color:var(--ink);padding:10px;border-radius:8px;font:inherit}
-.header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.header-avatar{position:relative;overflow:hidden;border:0;padding:0}
-.header-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.header-refresh{width:44px;height:44px}
-.header-bell{width:40px;height:44px}
-@media(max-width:440px){
-  header{padding-inline:12px;gap:4px}
-  header>svg{width:78px}
-  .header-actions{gap:5px}
-  .admin-modes .admin-mode{width:29px}
-  .header-refresh,.header-bell{width:36px}
-  .header-avatar{width:34px;height:34px}
-}
-.setup-steps{padding-inline-start:21px}
-.setup-steps li{margin-block:12px}
-.setup-steps .link{padding-inline:0}
-.setup-theme select{margin-block:8px}
-.setup-guide-title{font-size:inherit;font-weight:inherit;margin:14px 0 0}
-#widgetGuide{width:min(400px,calc(100% - 24px))}
-.widget-slides figure{margin:10px 0 0}
-.widget-phone{width:min(100%,265px);margin:auto;border:4px solid #15191e;border-radius:25px;padding:10px 12px 12px;color:#fff;background:linear-gradient(145deg,#3a5e87,#112747 56%,#3d536f)}
-.widget-phone-top{display:flex;justify-content:space-between;font-size:10px;font-weight:700;padding:0 4px 8px}
-.widget-phone img{display:block;width:100%;height:auto;border-radius:12px;background:#111315}
-.widget-phone-icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
-.widget-phone-icons span{text-align:center;font-size:8px;white-space:nowrap}
-.widget-phone-icons svg{display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:7px}
-.widget-slides figcaption{text-align:center;margin:8px 0 0}
-.widget-carousel-controls{display:flex;align-items:center;justify-content:space-between}
-.widget-carousel-controls button{min-width:44px;min-height:44px}
-.widget-platform{margin-block:12px}
-.widget-platform summary{cursor:pointer;font-weight:700}
-.widget-guide-steps{padding-inline-start:20px}
-.widget-guide-steps li{margin:8px 0}
-
 .admin-modes{display:flex;gap:3px;padding:3px;border:1px solid var(--border);background:var(--surface);border-radius:14px}
 .admin-mode{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:none;padding:0}
 .admin-mode svg{color:var(--muted);width:19px;height:19px}
@@ -173,8 +138,9 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .admin-athletes-title{flex-wrap:wrap}
 .admin-athletes-title h1{margin-bottom:12px}
 .admin-athletes-title .link{display:flex;align-items:center;gap:4px;border-radius:8px;font-weight:700}
-.admin-athletes-title :is(.admin-invite,.admin-manual){background:var(--accent);color:var(--on-accent)}
-.admin-athletes-title :is(.admin-invite,.admin-manual) svg{color:var(--on-accent)}
+.admin-athletes-title .admin-invite{background:var(--accent);color:var(--on-accent)}
+.admin-athletes-title .admin-invite svg{color:var(--on-accent)}
+.admin-athletes-title .admin-manual{background:var(--accent-soft)}
 .admin-athletes-title svg{width:15px;height:15px}
 .admin-athlete-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,40%);gap:8px}
 .admin-athlete-filters label{color:var(--muted);font-size:12px}
@@ -199,19 +165,9 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .install-dialog h2{margin-top:0}
 .install-dialog p{line-height:1.45}
 .install-dialog .link{display:block;margin:9px auto 0}
-#screenLock{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--canvas);color:var(--ink)}
+#screenLock{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:24px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:18px}
 #screenLock::backdrop{background:var(--canvas)}
-.screen-lock-layout{min-height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;gap:28px;padding:calc(48px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));text-align:center}
-.screen-lock-brand svg{display:block;width:144px;height:auto}
-.screen-lock-center{align-self:center;width:min(100%,340px)}
-.screen-lock-face{display:block;margin:0 auto 22px;width:76px;height:76px;color:var(--accent)}
-#screenLockTitle{font-size:25px;margin:0 0 10px}
-.screen-lock-center p{line-height:1.45;margin:0 0 12px}
-.screen-lock-center [data-unlock]{min-height:52px;border-radius:15px}
-.screen-lock-center .link{margin-top:10px;min-height:44px}
-.screen-lock-center [role="status"]{margin:10px 0 0}
-.screen-lock-center [role="status"]:empty{margin:0}
-:root[data-theme="light"] #app :is(article,.plan-day,.profile-admin){outline:1px solid #86b6cb;outline-offset:-1px}
+#screenLock .link{margin-top:12px}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #app:has(#loginForm){
@@ -286,21 +242,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .plan-session-blocks li{padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
 </style><link rel="stylesheet" href="signature.css?v=4"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
-  <div class="screen-lock-layout">
-    <div id="screenLockBrand" class="screen-lock-brand" aria-hidden="true"></div>
-    <div class="screen-lock-center">
-      <svg class="screen-lock-face" viewBox="0 0 100 100" fill="none" stroke="currentColor"
-        stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 32V20Q12 12 20 12H32 M68 12H80Q88 12 88 20V32 M88 68V80Q88 88 80 88H68 M32 88H20Q12 88 12 80V68"/>
-        <path d="M33 33V43M67 33V43 M51 36V54Q51 59 45 59 M33 68Q50 82 67 68"/>
-      </svg>
-      <h1 id="screenLockTitle">Team Foster bloqueado</h1>
-      <p class="muted">Verificá tu identidad para continuar.</p>
-      <button type="button" class="primary" data-unlock>Desbloquear con Face ID</button>
-      <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
-      <p role="status" class="muted"></p>
-    </div>
-  </div>
+  <h1 id="screenLockTitle">TEAM FOSTER bloqueado</h1>
+  <button type="button" class="primary" data-unlock>Desbloquear</button>
+  <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
+  <p role="status" class="muted"></p>
 </dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
 const installInviteLink = new URL(location.href).searchParams.has("invite_token") ||
@@ -316,13 +261,13 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-widget"></script>
-<script src="athletes.js?v=administracion-7"></script>
+<script src="auth.js?v=20261202-views"></script>
+<script src="athletes.js?v=administracion-5"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
-<script src="admin.js?v=20261202-cutoff"></script>
+<script src="admin.js?v=20261202-dash"></script>
 <script src="plan-import.js?v=7"></script>
-<script src="notifications.js?v=20261202-header"></script>
+<script src="notifications.js?v=20261201"></script>
 <script src="screen-lock.js?v=1"></script>
 
 <script src="signature.js?v=2"></script>
@@ -330,16 +275,6 @@ function go(nextPage) {
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
 let currentProfile = null;
-const profileAvatarRequests = new WeakMap();
-
-function profileAvatarUrl(profile) {
-  const cached = profileAvatarRequests.get(profile);
-  if (cached && cached.expiresAt > Date.now()) return cached.url;
-  const url = TF.avatar(profile.id);
-  profileAvatarRequests.set(profile, { url, expiresAt: Date.now() + 240000 });
-  return url;
-}
-let developerMode = false;
 
 let profilePaceTimer;
 let duesBadgeTimer;
@@ -347,11 +282,8 @@ let duesBadgeTimer;
 const originalHeader = document.querySelector("header");
 const originalNav = document.getElementById("nav");
 const logo = originalHeader.querySelector("svg").outerHTML;
-$("screenLockBrand").innerHTML = logo;
 
 const isAdmin = profile => profile?.active === true && profile.role === "admin" && !profile.mustChangePassword;
-
-const isDeveloper = profile => isAdmin(profile) && profile.developerAccess === true;
 
 function profileInitials(profile) {
   return (profile.full_name ?? "").trim().split(/\s+/)
@@ -385,7 +317,6 @@ const profileIcons = {
   "help-chat": `<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/><path d="M10.5 9.5a2 2 0 1 1 3.2 1.6c-.8.6-1.2 1-1.2 1.9m0 3h.01"/>`,
   "lock": `<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />`,
   "shield-check": `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" />`,
-  "refresh": `<path d="M20 5v5h-5"/><path d="M20 10a8 8 0 1 0 0 4"/>`,
   "arrow-left-right": `<path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" />`,
   "log-out": `<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" />`,
   "chevron-right": `<path d="m9 18 6-6-6-6" />`,
@@ -425,59 +356,6 @@ function themeSwitchLabel() {
     : `${profileIcon("sun")} Modo claro`;
 }
 
-function applyTheme(theme) {
-  const appearance = theme === "light" ? "light" : "dark";
-  document.documentElement.dataset.theme = appearance;
-  document.querySelector('meta[name="theme-color"]').content = appearance === "light" ? "#f1f4f6" : "#111315";
-  try { sessionStorage.setItem("team-foster-session-theme", appearance); } catch {}
-}
-
-let savingThemeFor;
-async function saveProfileTheme(theme, status) {
-  const profile = currentProfile;
-  if (!profile || savingThemeFor === profile) return;
-  savingThemeFor = profile;
-  const previous = profile.theme;
-  profile.theme = theme;
-  applyTheme(theme);
-  const switcher = document.querySelector("[data-theme-switch]");
-  if (switcher) {
-    switcher.innerHTML = themeSwitchLabel();
-    switcher.disabled = true;
-  }
-  const form = $("profileThemeForm");
-  if (form) form.querySelector("button").disabled = true;
-  try {
-    await TF.savePreferences(profile.id, "theme", theme);
-    if (status) status.textContent = "Apariencia guardada.";
-  } catch {
-    profile.theme = previous;
-    if (currentProfile === profile) applyTheme(previous);
-    if (status) status.textContent = "No se pudo guardar la apariencia. Reintentá.";
-  } finally {
-    if (savingThemeFor === profile) savingThemeFor = null;
-    if (switcher?.isConnected) {
-      switcher.innerHTML = themeSwitchLabel();
-      switcher.disabled = false;
-    }
-    if (form?.isConnected) {
-      form.elements.theme.value = profile.theme === "light" ? "light" : "dark";
-      form.querySelector("button").disabled = false;
-    }
-  }
-}
-
-function planPacesCard(paces) {
-  return `    <article class="plan-pace-card">
-      <div class="row profile-card-title">
-        <h2>Mis Ritmos de referencia</h2>
-        ${profileIcon("timer")}
-      </div>
-      <div id="profilePaces" aria-live="polite">${paceGrid(paces)}</div>
-      <p class="muted profile-pace-note">Ritmos asignados por tu entrenador</p>
-    </article>`;
-}
-
 function profileScreen(profile) {
   const menu = [
     ["Datos personales", "user-round", `
@@ -499,18 +377,7 @@ function profileScreen(profile) {
       </form>
       ${isAdmin(profile) ? `<div>${ownPlanDetailsForm(profile)}</div>` : ""}`],
     ["Notificaciones", "bell", profileNotifications(profile.notificationPreferences)],
-    ["Personalización", "settings", `
-      <div><form id="profileThemeForm" class="setup-theme">
-        <label>Apariencia predeterminada<select name="theme">
-          <option value="dark" ${profile.theme !== "light" ? "selected" : ""}>Modo oscuro</option>
-          <option value="light" ${profile.theme === "light" ? "selected" : ""}>Modo claro</option>
-        </select></label>
-        <button type="submit" class="primary">Guardar apariencia</button>
-        <p role="status" class="muted"></p>
-      </form>
-      <h3 class="setup-guide-title">Para un mejor uso</h3>
-      <button type="button" class="link" data-open-setup>Ver paso a paso</button></div>`],
-    ["Configurar widget", "layout-grid", '<div><button type="button" class="link" data-open-widget>¿Qué es un widget?</button></div>'],
+    ["Configurar widget", "layout-grid", '<div class="muted">Muy pronto</div>'],
     ["Bloqueo de pantalla", "face-scan", `
       <p class="muted">Bloquea la app después de 40 segundos sin actividad. Las notificaciones siguen activas.</p>
       <button type="button" class="primary" id="toggleScreenLock">${screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
@@ -533,6 +400,9 @@ function profileScreen(profile) {
       <h1>Mi perfil</h1>
       <div class="profile-title-actions">
         <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel()}</button>
+        <button id="profileSettings" type="button" class="profile-settings" aria-label="Configuración">
+          ${profileIcon("settings")}
+        </button>
       </div>
     </div>
     <section class="profile-identity" aria-label="Identidad">
@@ -550,9 +420,17 @@ function profileScreen(profile) {
       <p class="profile-role">${safe(groupName(profile.group_number))} · ${isAdmin(profile) && adminMode ? "Administrador" : "Atleta"}</p>
       <p class="muted profile-coach">Entrenador: Patricio Foster</p>
     </section>
+    <article>
+      <div class="row profile-card-title">
+        <h2>Mis ritmos</h2>
+        ${profileIcon("timer")}
+      </div>
+      <div id="profilePaces" aria-live="polite">Cargando ritmos…</div>
+      <p class="muted profile-pace-note">Ritmos asignados por tu entrenador</p>
+    </article>
     <article id="profileMenu" class="profile-menu" aria-label="Menú de perfil">
       ${menu.map(([label, icon, content]) => `
-        <details id="profile-option-${icon}">
+        <details>
           <summary>
             ${profileIcon(icon)}<span>${label}</span>${profileIcon("chevron-right", "profile-arrow")}
           </summary>
@@ -571,7 +449,6 @@ function profileScreen(profile) {
 }
 
 function showLogin(message = "") {
-  developerMode = false;
   adminMode = false;
   adminReportPeriod = "week";
   adminDuesMonth = currentDuesMonth();
@@ -587,7 +464,6 @@ function showLogin(message = "") {
   clearInterval(profilePaceTimer);
   clearInterval(duesBadgeTimer);
   currentProfile = null;
-  applyTheme("dark");
   screenLock.useAccount(null);
   originalHeader.hidden = true;
   originalNav.hidden = true;
@@ -717,14 +593,13 @@ async function loadProfile() {
     showTemporaryPassword();
     return;
   }
-  applyTheme(currentProfile.theme);
-  developerMode = false;
   adminMode = isAdmin(currentProfile);
   planAdminStart = null;
   planAdminGroup = null;
   athleteAdminPage = "list";
   originalHeader.hidden = false;
   originalNav.hidden = false;
+  renderHeader();
   const url = new URL(location.href);
   const notificationPage = url.searchParams.get("notification");
   if (notificationPage !== null) {
@@ -732,135 +607,13 @@ async function loadProfile() {
     history.replaceState(null, "", url);
   }
   page = adminMode ? 8 : 0;
-  const refresh = url.searchParams.get("_refresh");
-  if (refresh !== null) {
-    restoreRefreshView(refresh);
-    url.searchParams.delete("_refresh");
-    history.replaceState(null, "", url);
-  }
-  if (notificationPage === "6" && isAdmin(currentProfile)) {
-    adminMode = true;
-    developerMode = false;
-    page = 6;
-  } else if (["0", "1", "3"].includes(notificationPage)) {
+  if (notificationPage === "6" && adminMode) page = 6;
+  else if (["0", "1", "3"].includes(notificationPage)) {
     adminMode = false;
-    developerMode = false;
+    renderHeader();
     page = Number(notificationPage);
   }
-  renderHeader();
-  await render();
-  maybeShowSetup();
-}
-
-function showSetup() {
-  const dialog = $("setupGuide");
-  if (dialog.open || document.querySelector("dialog[open]")) return false;
-  dialog.showModal();
-  return true;
-}
-
-async function maybeShowSetup() {
-  const profile = currentProfile;
-  if (!profile || document.hidden || document.querySelector("dialog[open]")) return;
-  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  try {
-    const key = "team-foster-setup-reminder:" + profile.id;
-    const now = Date.now();
-    if (now - Number(localStorage.getItem(key)) < 7 * 86400000) return;
-    const hasPush = Boolean(await getDeviceSubscription().catch(() => null));
-    const canUseLock = Boolean(window.PublicKeyCredential) && !screenLock.enabled();
-    if (profile !== currentProfile || document.hidden) return;
-    if ((mobile && !installed) || canUseLock || (localPushSupported() && !hasPush)) {
-      if (showSetup()) localStorage.setItem(key, String(now));
-    }
-  } catch {}
-}
-
-$("screenLock").addEventListener("close", maybeShowSetup);
-document.addEventListener("visibilitychange", maybeShowSetup);
-document.addEventListener("click", async event => {
-  const step = event.target.closest("[data-setup-option]");
-  if (!step || !currentProfile) return;
-  $("setupGuide").close();
-  if (page !== 4) {
-    page = 4;
-    await render();
-  }
-  const section = $("profile-option-" + step.dataset.setupOption);
-  if (section) {
-    section.open = true;
-    section.scrollIntoView({ block: "start" });
-    section.querySelector("summary").focus({ preventScroll: true });
-  }
-});
-
-const refreshViewKey = "team-foster-refresh-view";
-
-function restoreRefreshView(token) {
-  let view;
-  try {
-    const saved = sessionStorage.getItem(refreshViewKey);
-    sessionStorage.removeItem(refreshViewKey);
-    view = JSON.parse(saved);
-  } catch {
-    return;
-  }
-  if (view?.token !== token || view.account !== currentProfile.id) return;
-  const canRestore = view.mode === "developer" ? isDeveloper(currentProfile) && [4, 9].includes(view.page) :
-    view.mode === "admin" ? isAdmin(currentProfile) && [4, 5, 6, 7, 8].includes(view.page) :
-    [0, 1, 2, 3, 4].includes(view.page);
-  if (!canRestore) return;
-
-  page = view.page;
-  adminMode = view.mode === "admin";
-  developerMode = view.mode === "developer";
-  if (page === 1) {
-    planWeekOffset = view.planWeekOffset;
-    selectedPlanDay = view.selectedPlanDay;
-    openPlanWorkout = view.openPlanWorkout;
-  }
-  if (page === 5) athleteAdminPage = view.athleteAdminPage;
-  if (page === 6) adminDuesMonth = view.adminDuesMonth;
-  if (page === 7) {
-    planAdminStart = view.planAdminStart;
-    planAdminGroup = view.planAdminGroup;
-  }
-  if (page === 8) adminReportPeriod = view.adminReportPeriod;
-}
-
-function refreshApp() {
-  const url = new URL(location.href);
-  const token = Date.now().toString();
-  if (currentProfile) {
-    try {
-      sessionStorage.setItem(refreshViewKey, JSON.stringify({
-        token, account: currentProfile.id, page,
-        mode: developerMode ? "developer" : adminMode ? "admin" : "athlete",
-        planWeekOffset, selectedPlanDay, openPlanWorkout, athleteAdminPage,
-        adminDuesMonth, planAdminStart, planAdminGroup, adminReportPeriod
-      }));
-    } catch {}
-  }
-  url.searchParams.delete("notification");
-  url.searchParams.set("_refresh", token);
-  location.replace(url.href);
-}
-
-async function showHeaderAvatar(profile) {
-  const photo = $("headerAvatarImage");
-  if (!photo) return;
-  const request = profileAvatarUrl(profile);
-  try {
-    const url = await request;
-    if (!photo.isConnected || profile !== currentProfile || profileAvatarRequests.get(profile)?.url !== request) return;
-    photo.onload = () => { photo.hidden = false; };
-    photo.onerror = () => { photo.hidden = true; };
-    photo.src = url;
-  } catch {
-    // Keep the initials visible when there is no photo.
-  }
+  return render();
 }
 
 function renderHeader() {
@@ -872,58 +625,19 @@ function renderHeader() {
         <button class="admin-mode" type="button" aria-label="Administrador" title="Administrador"
           aria-pressed="${adminMode}" onclick="switchAdminMode(true)">${profileIcon("shield-check")}</button>
         <button class="admin-mode" type="button" aria-label="Atleta" title="Atleta"
-          aria-pressed="${!adminMode && !developerMode}" onclick="switchAdminMode(false)">${profileIcon("user-round")}</button>
-        ${isDeveloper(p) ? `<button class="admin-mode" type="button" aria-label="Configuración de la app"
-          title="Configuración de la app" aria-pressed="${developerMode}" onclick="switchDeveloperMode()">${profileIcon("settings")}</button>` : ""}
+          aria-pressed="${!adminMode}" onclick="switchAdminMode(false)">${profileIcon("user-round")}</button>
       </div>` : `
       <div class="profile-header-name"><b>${safe(p.full_name)}</b><br><small class="cyan">${safe(groupName(p.group_number))}</small></div>`}
-    <div class="header-actions">
-      <button id="headerPush" type="button" class="admin-mode header-bell"
-        aria-label="Activar avisos en este dispositivo" aria-pressed="false">${profileIcon("bell")}</button>
-      <button type="button" class="admin-mode header-refresh" aria-label="Actualizar aplicación"
-        title="Actualizar aplicación" onclick="refreshApp()">${profileIcon("refresh")}</button>
-      <div class="avatar header-avatar" aria-hidden="true">
-        <span>${safe(profileInitials(p))}</span>
-        <img id="headerAvatarImage" alt="" hidden>
-      </div>
-    </div>`;
-  $("headerPush").addEventListener("click", toggleDevicePush);
-  updateDevicePushButton();
-  showHeaderAvatar(p);
+    <button type="button" class="avatar" style="border:0" aria-label="Mi perfil" onclick="go(4)">
+      ${safe(profileInitials(p))}
+    </button>`;
 }
 
 function switchAdminMode(enabled) {
-  if (!isAdmin(currentProfile) || (!developerMode && enabled === adminMode)) return;
-  developerMode = false;
+  if (!isAdmin(currentProfile) || enabled === adminMode) return;
   adminMode = enabled;
   renderHeader();
   go(enabled ? 8 : 0);
-}
-
-function switchDeveloperMode() {
-  if (!isDeveloper(currentProfile) || developerMode) return;
-  developerMode = true;
-  adminMode = false;
-  renderHeader();
-  go(9);
-}
-
-function developerScreen() {
-  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const push = !localPushSupported() ? "No disponible en este navegador" : {
-    granted: "Permitidas en este dispositivo",
-    denied: "Bloqueadas en este dispositivo",
-    default: "Permiso pendiente"
-  }[Notification.permission];
-
-  return `
-    <h1>Configuración de la app</h1>
-    <article>
-      <h2>Diagnóstico</h2>
-      <p>Aplicación instalada: <strong>${installed ? "Sí" : "No"}</strong></p>
-      <p>Notificaciones: <strong>${push}</strong></p>
-      <button type="button" class="link" onclick="go(4)">Abrir preferencias de mi cuenta</button>
-    </article>`;
 }
 
 function showTemporaryPassword() {
@@ -973,7 +687,6 @@ render = async function() {
   const selectedPage = page;
 
   originalNav.classList.toggle("admin-dock", adminMode);
-  originalNav.hidden = developerMode;
   const entries = adminMode
     ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [6, "Cuotas", icons[3]]]
     : names.map((name, index) => [index, name, icons[index]]);
@@ -1028,7 +741,7 @@ render = async function() {
         });
       }
       const [workouts, paces] = await planWeekData.result;
-      html = planScreen(workouts, today, start, end, p.planView, paces) + planPacesCard(paces);
+      html = planScreen(workouts, today, start, end, p.planView, paces);
     }
 
     if (selectedPage === 2) {
@@ -1046,23 +759,15 @@ render = async function() {
       html = profileScreen(p);
     }
 
-    if (selectedPage === 9) {
-      if (!developerMode || !isDeveloper(p)) {
-        go(0);
-        return;
-      }
-      html = developerScreen();
-    }
-
-    if (selectedPage >= 5 && selectedPage <= 8 && (!adminMode || !isAdmin(p))) {
+    if (selectedPage >= 5 && (!adminMode || !isAdmin(p))) {
       go(0);
       return;
     }
     if (selectedPage === 5) {
       const [athletes, plans, ownPaces] = await Promise.all([
-        TF.athletes({ includeAdmins: true }), TF.groupPlans(), TF.paces(p.id).catch(() => null)
+        TF.athletes(), TF.groupPlans(), TF.paces(p.id).catch(() => null)
       ]);
-      const roster = [...athletes.filter(athlete => athlete.id !== p.id), { ...p, email: p.accountEmail, paces: ownPaces, selfAdmin: true }];
+      const roster = [...athletes, { ...p, email: p.accountEmail, paces: ownPaces, selfAdmin: true }];
       roster.sort((left, right) => (left.full_name || "").localeCompare(right.full_name || "", "es-AR"));
       html = athletePanel(roster, plans, safe);
     }
@@ -1080,15 +785,10 @@ render = async function() {
       html = adminPlansScreen(plans, members);
     }
     if (selectedPage === 8) {
-      const [periodStart, end] = workoutRange(adminReportPeriod);
-      const cutoff = new Date("2026-12-21T00:00:00Z");
-      const start = periodStart < cutoff ? cutoff : periodStart;
-      const available = workoutToday() >= start;
-      const report = available
-        ? TF.adminWorkoutReport(workoutDateKey(start), workoutDateKey(end)).catch(() => null)
-        : null;
+      const [start, end] = workoutRange(adminReportPeriod);
+      const report = TF.adminWorkoutReport(workoutDateKey(start), workoutDateKey(end)).catch(() => null);
       const [dues, plans, rows] = await Promise.all([TF.adminDues(), TF.groupPlans(), report]);
-      html = adminDashboard(dues, plans, adminReport(rows, start, end, available));
+      html = adminDashboard(dues, plans, adminReport(rows, start, end));
     }
 
   } catch (error) {
@@ -1108,7 +808,7 @@ render = async function() {
   if (version !== renderVersion || !currentProfile)
     return;
 
-  $("app").innerHTML = html + (selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
+  $("app").innerHTML = html + (selectedPage === 4 || selectedPage === 0 || adminMode ? "" :
     '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>');
 
   const reportCount = document.querySelector("[data-dues-report-count]");
@@ -1120,19 +820,20 @@ render = async function() {
   }
   const profilePaces = $("profilePaces");
   if (profilePaces) {
+    loadProfilePaces(profilePaces, p);
     profilePaceTimer = setInterval(() => {
       if (!document.hidden) loadProfilePaces(profilePaces, p, { background: true });
     }, 30000);
+    bindProfileDetails(p);
   }
-  if ($("profilePersonalForm")) bindProfileDetails(p);
   $("adminReportPeriod")?.addEventListener("change", event => {
     adminReportPeriod = event.currentTarget.value;
     render();
   });
-  $("profileThemeForm")?.addEventListener("submit", event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    saveProfileTheme(form.elements.theme.value, form.querySelector('[role="status"]'));
+  $("profileSettings")?.addEventListener("click", () => {
+    const menu = $("profileMenu");
+    menu.scrollIntoView({ block: "start" });
+    menu.querySelector("summary").focus({ preventScroll: true });
   });
   $("toggleScreenLock")?.addEventListener("click", event =>
     screenLock.toggle(event.currentTarget, $("screenLockFeedback")));
@@ -1176,17 +877,12 @@ $("app").addEventListener("submit", submitWorkout);
 $("app").addEventListener("click", async event => {
   const themeSwitch = event.target.closest("[data-theme-switch]");
   if (themeSwitch) {
-    const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    await saveProfileTheme(theme, $("profileThemeForm")?.querySelector('[role="status"]'));
-    return;
-  }
-  if (event.target.closest("[data-open-setup]")) {
-    showSetup();
-    return;
-  }
-  if (event.target.closest("[data-open-widget]")) {
-    selectWidgetPreview(0);
-    $("widgetGuide").showModal();
+    const root = document.documentElement;
+    const theme = root.dataset.theme === "light" ? "dark" : "light";
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f1f4f6" : "#111315";
+    try { localStorage.setItem("team-foster-theme", theme); } catch {}
+    themeSwitch.innerHTML = themeSwitchLabel();
     return;
   }
   const remove = event.target.closest("[data-remove-latest-plan]");
@@ -1319,7 +1015,7 @@ function bindProfileDetails(profile) {
   const photo = $("profileAvatarImage");
 
   async function showAvatar() {
-    const url = await profileAvatarUrl(profile);
+    const url = await TF.avatar(profile.id);
     if (!photo.isConnected) return;
     photo.onload = () => {
       photo.hidden = false;
@@ -1349,8 +1045,6 @@ function bindProfileDetails(profile) {
     status.textContent = "Guardando foto…";
     try {
       await TF.uploadAvatar(profile.id, selected);
-      profileAvatarRequests.delete(profile);
-      showHeaderAvatar(profile);
       await showAvatar();
       status.textContent = "Foto guardada.";
     } catch {
@@ -1395,8 +1089,15 @@ function bindProfileDetails(profile) {
   });
 }
 
-function paceGrid(paces) {
-  return `
+async function loadProfilePaces(container, profile, { background = false } = {}) {
+  if (container.dataset.loading) return;
+  container.dataset.loading = "true";
+  if (!background) container.textContent = "Cargando ritmos…";
+  try {
+    const paces = await TF.paces(profile.id);
+    if (!container.isConnected || currentProfile !== profile) return;
+
+    container.innerHTML = `
       <div class="grid profile-pace-grid">
         ${[["ccs", "Suave"], ["ccm", "Media"], ["ccr", "Rápida"]].map(([key, intensity]) => {
           const pace = String(paces?.[key] ?? "").trim();
@@ -1409,17 +1110,6 @@ function paceGrid(paces) {
         }).join("")}
       </div>
     `;
-}
-
-async function loadProfilePaces(container, profile, { background = false } = {}) {
-  if (container.dataset.loading) return;
-  container.dataset.loading = "true";
-  if (!background) container.textContent = "Cargando ritmos…";
-  try {
-    const paces = await TF.paces(profile.id);
-    if (!container.isConnected || currentProfile !== profile) return;
-
-    container.innerHTML = paceGrid(paces);
   } catch {
     if (background || !container.isConnected || currentProfile !== profile) return;
     container.innerHTML = `
@@ -1532,7 +1222,7 @@ function showAccessPassword(accountId, recovering = false) {
 }
 
 async function startTeamFoster() {
-  $("app").innerHTML = '<p class="center muted" role="status">Cargando Team Foster…</p>';
+  showLogin();
 
   try {
     if (!TF) {
@@ -1563,8 +1253,9 @@ async function startTeamFoster() {
 
     const session = await TF.session();
 
-    if (session) await loadProfile();
-    else showLogin();
+    if (session) {
+      await loadProfile();
+    }
 
   } catch (error) {
     showLogin("No se pudo recuperar la sesión.");
@@ -1574,180 +1265,6 @@ async function startTeamFoster() {
 startTeamFoster();
 </script>
 
-<dialog id="widgetGuide" class="install-dialog" aria-labelledby="widgetGuideTitle">
-  <h2 id="widgetGuideTitle">¿Qué es un widget?</h2>
-  <p>Un widget es una tarjeta en la pantalla de inicio que te muestra el entrenamiento de hoy y el de mañana. El contenido cambia de día automáticamente una vez cargado el plan.</p>
-  <div id="widgetSlides" class="widget-slides" aria-label="Ejemplos de widgets"></div>
-  <div class="widget-carousel-controls">
-    <button type="button" class="link" data-widget-step="-1" aria-label="Ejemplo anterior">‹</button>
-    <span id="widgetPreviewNumber" role="status"></span>
-    <button type="button" class="link" data-widget-step="1" aria-label="Ejemplo siguiente">›</button>
-  </div>
-  <details class="widget-platform" open>
-    <summary>Cómo instalarlo en iOS</summary>
-    <ol class="widget-guide-steps">
-      <li>Instalá <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li>
-      <li>Abrí el <a href="widgets/team-foster-scriptable.txt?v=2" download="Team Foster Scriptable.txt" target="_blank" rel="noopener">código de Team Foster</a> y copialo. En Scriptable, tocá +, pegalo y guardalo como «Team Foster».</li>
-      <li>Abrí tu plan en TXT y copialo. Ejecutá el script, elegí «Pegar planificación» y guardala.
-        <button id="widgetPlanText" type="button" class="link">Ver plan en TXT</button>
-        <div id="widgetPlanOutput" hidden>
-          <textarea id="widgetPlanValue" aria-label="Plan personal en TXT" readonly rows="5"></textarea>
-          <button type="button" class="link" id="copyWidgetPlan">Copiar TXT</button>
-        </div>
-        <p id="widgetPlanStatus" class="muted" role="status"></p>
-      </li>
-      <li>Mantené presionada la pantalla de inicio, elegí Editar → Agregar widget → Scriptable y seleccioná el tamaño mediano (4 × 2) o grande (4 × 4). En «Editar widget», elegí el script Team Foster.</li>
-    </ol>
-    <p class="muted">Cada quincena, Pato publica el plan en Team Foster. Desde «Ver plan en TXT» podés copiarlo con tus ritmos y cargarlo en Scriptable.</p>
-    <p class="muted">Si ya usabas el widget, actualizá el código del paso 2 para leer el TXT personal.</p>
-  </details>
-  <details class="widget-platform">
-    <summary>Cómo instalarlo en Android</summary>
-    <p class="muted">Muy pronto</p>
-  </details>
-  <form method="dialog"><button type="submit" class="primary">Cerrar</button></form>
-</dialog>
-<script>
-const widgetPreviews = [
-  ["mediano", "4 × 2 · Entrenamientos de hoy y mañana", 796, 379],
-  ["grande-series", "4 × 4 · Entrenamiento con series", 756, 796],
-  ["grande-opciones", "4 × 4 · Entrenamiento con alternativas", 756, 796]
-];
-let widgetPreviewIndex = 0;
-function selectWidgetPreview(index) {
-  widgetPreviewIndex = (index + widgetPreviews.length) % widgetPreviews.length;
-  const [file, label, width, height] = widgetPreviews[widgetPreviewIndex];
-  $("widgetSlides").innerHTML = `<figure>
-    <div class="widget-phone">
-      <div class="widget-phone-top" aria-hidden="true"><span>9:41</span><span>▮▮▮ ◒ ▰</span></div>
-      <img src="widgets/${file}.png" alt="${label} en una pantalla de inicio de iPhone" width="${width}" height="${height}">
-      <div class="widget-phone-icons" aria-hidden="true">
-        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#287ddd"/><circle cx="19" cy="12" r="5" fill="#ffda55"/><path d="M8 23a4 4 0 0 1 0-8 5 5 0 0 1 9 1 3.5 3.5 0 1 1 1 7Z" fill="#fff"/></svg>Tiempo</span>
-        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#f8f9fb"/><path d="M0 0h32v9H0Z" fill="#ff4d54"/><path d="M9 17h14M9 22h14M9 27h10" stroke="#d4a83d" stroke-width="2"/></svg>Notas</span>
-        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#fafafa"/><circle cx="16" cy="16" r="11" fill="#1b1d21"/><path d="M16 8v8l5 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="16" r="1.3" fill="#ff8148"/></svg>Reloj</span>
-        <span><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#eaf1e5"/><path d="M0 25 32 7M9 0l11 32" stroke="#fff" stroke-width="5"/><path d="M0 25 32 7" stroke="#f4cb50" stroke-width="2"/><circle cx="19" cy="15" r="7" fill="#1986ff"/><path d="m19 10 3 8-3-2-3 2Z" fill="#fff"/></svg>Mapas</span>
-      </div>
-    </div>
-    <figcaption>${label}</figcaption>
-  </figure>`;
-  $("widgetPreviewNumber").textContent = (widgetPreviewIndex + 1) + " de " + widgetPreviews.length;
-}
-function widgetPersonalText(workouts, paces, today, group) {
-  const current = workouts.find(workout => workout.workout_date === today && workout.group_plan_id);
-  const upcoming = workouts.find(workout => workout.workout_date > today && workout.group_plan_id);
-  const selected = current ?? upcoming;
-  const days = {};
-  for (const workout of workouts) {
-    if (selected ? workout.group_plan_id !== selected.group_plan_id : workout.workout_date < today) continue;
-    const day = workout.workout_date.split("-").map(Number).join("-");
-    const entry = days[day] ??= { partes: [] };
-    if (workout.is_rest) {
-      if (!entry.partes.length) entry.partes.push("Descanso");
-      continue;
-    }
-    if (entry.partes[0] === "Descanso") entry.partes.length = 0;
-    const text = workout.description || workout.title || "";
-    const parts = text.split(/\r?\n|\s*\+\s*/).map(part => part.trim()).filter(Boolean);
-    entry.partes.push(...parts.filter(part => /^\d/.test(part)));
-    if (!entry.partes.length && Number(workout.planned_km) > 0) entry.partes.push(workout.planned_km + " km");
-  }
-  for (const [day, entry] of Object.entries(days)) if (!entry.partes.length) delete days[day];
-  if (!Object.keys(days).length) return "";
-  const ritmos = Object.fromEntries(["ccs", "ccm", "ccr"].map(key => [key.toUpperCase(), paces?.[key] || ""]));
-  return "TEAM FOSTER WIDGET 1\n" + JSON.stringify({
-    dias: days, ritmos, raw: group == null ? "" : "Grupo " + group
-  }, null, 2);
-}
-
-$("widgetPlanText").addEventListener("click", async event => {
-  const profile = currentProfile;
-  if (!profile) return;
-  const button = event.currentTarget;
-  const status = $("widgetPlanStatus");
-  const output = $("widgetPlanOutput");
-  output.hidden = true;
-  button.disabled = true;
-  status.textContent = "Buscando tu plan…";
-  try {
-    const today = workoutToday();
-    const [workouts, paces] = await Promise.all([
-      TF.workouts(profile.id, workoutDateKey(addWorkoutDays(today, -13)), workoutDateKey(addWorkoutDays(today, 27))),
-      TF.paces(profile.id)
-    ]);
-    if (profile !== currentProfile || !$("widgetGuide").open) return;
-    const text = widgetPersonalText(workouts, paces, workoutDateKey(today), profile.group_number);
-    if (!text) {
-      status.textContent = "Todavía no tenés un plan publicado para exportar.";
-      return;
-    }
-    $("widgetPlanValue").value = text;
-    output.hidden = false;
-    status.textContent = "";
-  } catch {
-    status.textContent = "No se pudo cargar tu plan. Reintentá.";
-  } finally {
-    button.disabled = false;
-  }
-});
-$("copyWidgetPlan").addEventListener("click", async () => {
-  const field = $("widgetPlanValue");
-  try {
-    await navigator.clipboard.writeText(field.value);
-    $("widgetPlanStatus").textContent = "TXT copiado.";
-  } catch {
-    field.focus();
-    field.select();
-    $("widgetPlanStatus").textContent = "Seleccioná Copiar en el menú del iPhone.";
-  }
-});
-$("widgetGuide").addEventListener("close", () => {
-  $("widgetPlanValue").value = "";
-  $("widgetPlanOutput").hidden = true;
-  $("widgetPlanStatus").textContent = "";
-});
-
-let widgetSwipeStart;
-$("widgetSlides").addEventListener("touchstart", event => {
-  const touch = event.touches[0];
-  widgetSwipeStart = [touch.clientX, touch.clientY];
-}, { passive: true });
-$("widgetSlides").addEventListener("touchend", event => {
-  if (!widgetSwipeStart) return;
-  const touch = event.changedTouches[0];
-  const dx = touch.clientX - widgetSwipeStart[0];
-  const dy = touch.clientY - widgetSwipeStart[1];
-  widgetSwipeStart = null;
-  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-    selectWidgetPreview(widgetPreviewIndex + (dx < 0 ? 1 : -1));
-  }
-}, { passive: true });
-$("widgetGuide").addEventListener("click", event => {
-  const button = event.target.closest("[data-widget-step]");
-  if (button) selectWidgetPreview(widgetPreviewIndex + Number(button.dataset.widgetStep));
-});
-</script>
-
-<dialog id="setupGuide" class="install-dialog" aria-labelledby="setupGuideTitle">
-  <h2 id="setupGuideTitle">Configurá Team Foster</h2>
-  <details class="widget-platform">
-    <summary>Para iPhone</summary>
-    <ol class="setup-steps">
-      <li><strong>Agregá la app a Inicio.</strong> Abrí Team Foster en Safari, tocá Compartir y elegí «Agregar a Inicio». Si aparece «Abrir como app web», dejalo activado.</li>
-      <li><strong>Activá Face ID.</strong> Entrá en Perfil → Bloqueo de pantalla y tocá «Activar bloqueo». <button type="button" class="link" data-setup-option="face-scan">Abrir bloqueo de pantalla</button></li>
-      <li><strong>Activá las notificaciones.</strong> Abrí Team Foster desde su ícono de Inicio, tocá la campanita y permití los avisos cuando iOS te lo pregunte. <button type="button" class="link" data-setup-option="bell">Abrir notificaciones</button></li>
-    </ol>
-  </details>
-  <details class="widget-platform">
-    <summary>Para Android</summary>
-    <ol class="setup-steps">
-      <li><strong>Agregá la app a Inicio.</strong> Abrí Team Foster en Chrome y tocá ⋮. Elegí «Instalar app» o «Agregar a la pantalla principal» y seguí las indicaciones.</li>
-      <li><strong>Activá el bloqueo del dispositivo.</strong> Configurá la huella o el reconocimiento facial en Ajustes de Android, si tu celular es compatible. Después, en Team Foster, entrá en Perfil → Bloqueo de pantalla, tocá «Activar bloqueo» y seguí la verificación de Android. <button type="button" class="link" data-setup-option="face-scan">Abrir bloqueo de pantalla</button></li>
-      <li><strong>Activá las notificaciones.</strong> Tocá la campanita de Team Foster, confirmá la activación y elegí «Permitir» cuando Chrome o Android te lo pregunte. <button type="button" class="link" data-setup-option="bell">Abrir notificaciones</button></li>
-    </ol>
-  </details>
-  <form method="dialog"><button type="submit" class="primary">Listo</button></form>
-</dialog>
-
 <dialog id="installApp" class="install-dialog" aria-labelledby="installTitle">
   <h2 id="installTitle">Agregá TEAM FOSTER a tu pantalla de inicio</h2>
   <p class="muted">Entrá desde el ícono de TEAM FOSTER en tu celular.</p>
@@ -1756,6 +1273,5 @@ $("widgetGuide").addEventListener("click", event => {
   <form method="dialog"><button type="submit" class="link">Ahora no</button></form>
 </dialog>
 <script src="install.js?v=2"></script>
-<script>$("installApp").addEventListener("close", maybeShowSetup);</script>
 </body>
 </html>
