@@ -56,3 +56,10 @@ test("Atletas incluye a administradores y Perfil conserva las opciones nuevas", 
   assert.match(html, /id="widgetGuide"/);
   assert.match(html, /Mis Ritmos de referencia/);
 });
+
+test("Cuotas vuelve a habilitarse el 1 de enero de 2027", () => {
+  const context = vm.createContext({});
+  vm.runInContext(functionSource("function duesAreOpen", "function duesLaunchNotice"), context);
+  assert.equal(vm.runInContext('duesAreOpen("2026-12-31")', context), false);
+  assert.equal(vm.runInContext('duesAreOpen("2027-01-01")', context), true);
+});
