@@ -90,6 +90,7 @@ window.TeamFosterAuth = {
 
     return {
       ...data,
+      accountCreatedAt: user.created_at,
       accountEmail: user.app_metadata?.team_foster_username ? null : user.email,
       username: user.app_metadata?.team_foster_username,
       mustChangePassword: user.app_metadata?.must_change_password === true,
@@ -171,6 +172,20 @@ window.TeamFosterAuth = {
     await this.requireAdmin();
     const { error } = await db.rpc("admin_set_my_plan_details", { requested_alias: alias, requested_group: group });
     if (error) throw error;
+  },
+
+  async adminWorkoutReport(startDay, endDay) {
+    await this.requireAdmin();
+    const { data, error } = await db.rpc("admin_workout_report", { start_day: startDay, end_day: endDay });
+    if (error) throw error;
+    return data;
+  },
+
+  async adminDuesStarts() {
+    await this.requireAdmin();
+    const { data, error } = await db.rpc("admin_dues_start_months");
+    if (error) throw error;
+    return new Map(data.map(row => [row.athlete_id, row.first_month.slice(0, 7)]));
   },
 
   async adminAthleteDetails(athleteId, month) {
@@ -344,7 +359,8 @@ window.TeamFosterAuth = {
   async payments(accountId) {
     const profile = await this.profile();
     if (profile?.id !== accountId) throw new Error("La sesión cambió");
-    if (profile.dues_exempt) return { exempt: true, payments: [] };
+    const firstMonth = duesFirstMonth(profile.accountCreatedAt);
+    if (profile.dues_exempt) return { exempt: true, payments: [], firstMonth };
 
     const { data, error } = await db
       .from("payments")
@@ -352,7 +368,7 @@ window.TeamFosterAuth = {
       .eq("athlete_id", accountId)
       .order("period", { ascending: false });
     if (error) throw error;
-    return { exempt: false, payments: data };
+    return { exempt: false, payments: data, firstMonth };
   },
 
   async reportDuesPayment(accountId, month) {

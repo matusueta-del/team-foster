@@ -18,17 +18,25 @@ const duesMonthLabel = new Intl.DateTimeFormat("es-AR", {
   timeZone: "UTC", year: "numeric", month: "long"
 });
 
-function currentDuesMonth() {
-  const parts = duesCalendar.formatToParts(new Date());
+function currentDuesMonth(date = new Date()) {
+  const parts = duesCalendar.formatToParts(date);
   return parts.find(part => part.type === "year").value + "-" +
     parts.find(part => part.type === "month").value;
 }
 
-function duesMonths(lastMonth) {
-  if (lastMonth < firstDuesMonth) return [];
+function duesFirstMonth(createdAt) {
+  if (!createdAt) return firstDuesMonth;
+  const createdMonth = currentDuesMonth(new Date(createdAt));
+  const nextMonth = new Date(createdMonth + "-01T00:00:00Z");
+  nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+  return [firstDuesMonth, nextMonth.toISOString().slice(0, 7)].sort().at(-1);
+}
+
+function duesMonths(lastMonth, firstMonth = firstDuesMonth) {
+  if (lastMonth < firstMonth) return [];
   const months = [];
   const cursor = new Date(lastMonth + "-01T00:00:00Z");
-  while (cursor.toISOString().slice(0, 7) >= firstDuesMonth) {
+  while (cursor.toISOString().slice(0, 7) >= firstMonth) {
     months.push(cursor.toISOString().slice(0, 7));
     cursor.setUTCMonth(cursor.getUTCMonth() - 1);
   }
@@ -59,13 +67,13 @@ function duesPaymentAction(payment, month) {
     </form>`;
 }
 
-function athleteDuesScreen({ exempt, payments }) {
+function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
   const title = "<h1>Mis cuotas</h1>";
   if (exempt) return title + '<article class="dues-clear"><h2>Al día</h2></article>';
 
-  const months = duesMonths(currentDuesMonth());
+  const months = duesMonths(currentDuesMonth(), firstMonth);
   const [currentMonth, ...history] = months;
-  if (!currentMonth) return title + '<article>Sin cuotas registradas.</article>';
+  if (!currentMonth) return title + `<article><h2>Tu primera cuota</h2><p>${duesMonthName(firstMonth)}</p></article>`;
   const byMonth = duesByMonth(payments);
   const current = byMonth.get(currentMonth);
 
@@ -96,15 +104,16 @@ let adminDuesSearch = "";
 let adminDuesGroup = "";
 let adminDuesStatus = "";
 
-function adminDuesDirectory(athletes, payments) {
+function adminDuesDirectory(athletes, payments, starts) {
   const byId = new Map(payments.map(payment => [payment.athlete_id, payment]));
   const stateFor = athlete => {
     if (athlete.dues_exempt) return "Liberado";
+    if (adminDuesMonth < (starts.get(athlete.id) ?? firstDuesMonth)) return "Todavía no corresponde";
     if (adminDuesMonth <= settledDuesThrough) return "Pagada";
     const payment = byId.get(athlete.id);
     return !payment ? "Sin registrar" : payment.paid ? "Pagada" : payment.reported_at ? "En revisión" : "Pendiente";
   };
-  const options = ["En revisión", "Pendiente", "Pagada", "Liberado", "Sin registrar"];
+  const options = ["En revisión", "Pendiente", "Pagada", "Liberado", "Sin registrar", "Todavía no corresponde"];
   return `
     <h2>Cuotas por atleta</h2>
     <input id="adminDuesSearch" type="search" aria-label="Buscar atleta" placeholder="Buscar atleta" value="${safe(adminDuesSearch)}">
@@ -117,7 +126,7 @@ function adminDuesDirectory(athletes, payments) {
     </div>
     <article class="dues-history" id="adminDuesDirectory">
       ${athletes.map(athlete => `<details data-dues-athlete="${safe(athlete.id)}" data-name="${safe(athlete.full_name)}"
-        data-group="${safe(athlete.group_number)}" data-state="${stateFor(athlete)}">
+        data-group="${safe(athlete.group_number)}" data-first-month="${starts.get(athlete.id) ?? firstDuesMonth}" data-state="${stateFor(athlete)}">
         <summary class="row"><span><b>${safe(athlete.full_name)}</b><small>${safe(groupName(athlete.group_number))}</small></span>
           <small>${stateFor(athlete)} ›</small></summary>
         <div data-dues-history></div>
@@ -158,11 +167,11 @@ function bindAdminDues() {
       const { exempt, payments } = await TF.adminAthleteDetails(row.dataset.duesAthlete);
       const byMonth = duesByMonth(payments);
       history.innerHTML = exempt ? "<p>Liberado de cuota</p>"
-        : duesMonths(currentDuesMonth()).map(month => {
+        : duesMonths(currentDuesMonth(), row.dataset.firstMonth).map(month => {
           const payment = byMonth.get(month);
           return `<div class="row"><span>${duesMonthName(month)}${payment?.amount != null ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
             ${duesState(payment)}</div>`;
-        }).join("");
+        }).join("") || `<p>Primera cuota: ${duesMonthName(row.dataset.firstMonth)}</p>`;
     } catch {
       delete row.dataset.loaded;
       history.textContent = "No se pudo cargar el historial. Cerrá y volvé a abrir para reintentar.";

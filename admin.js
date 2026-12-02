@@ -15,13 +15,54 @@ function ownPlanDetailsForm(profile) {
   </form>`;
 }
 
-function adminDashboard({ reports }, plans) {
+let adminReportPeriod = "week";
+
+function adminReport(rows, start, end) {
+  const range = workoutRangeLabel.formatRange(start, end);
+  const period = `<label>Período<select id="adminReportPeriod">
+    <option value="week" ${adminReportPeriod === "week" ? "selected" : ""}>Esta semana</option>
+    <option value="month" ${adminReportPeriod === "month" ? "selected" : ""}>Este mes</option>
+    </select></label>`;
+  const totals = entries => entries.reduce((sum, row) => ({
+    assigned: sum.assigned + Number(row.assigned),
+    completed: sum.completed + Number(row.completed),
+    km: sum.km + Number(row.actual_km),
+    distances: sum.distances + Number(row.distances_logged)
+  }), { assigned: 0, completed: 0, km: 0, distances: 0 });
+  const summary = ({ assigned, completed, km, distances }) => {
+    const ratio = assigned ? Math.round(completed / assigned * 100) : 0;
+    return `<div class="row"><span>${completed} de ${assigned} realizados</span><b>${assigned ? ratio + " %" : "—"}</b></div>
+      <div class="progress" aria-hidden="true"><i style="width:${ratio}%"></i></div>
+      <small>${distances ? workoutKm.format(km) + " km registrados" : "Sin kilómetros registrados"}</small>`;
+  };
+  const groups = new Map();
+  for (const row of rows ?? []) {
+    if (!groups.has(row.group_number)) groups.set(row.group_number, []);
+    groups.get(row.group_number).push(row);
+  }
+  return `<h2>Seguimiento de entrenamientos</h2>
+    <article class="admin-report">
+      ${period}<p class="muted">${range} · Hasta hoy. Cuenta lo que cada atleta marcó como realizado.</p>
+      ${rows == null ? '<p>No se pudo cargar el reporte.</p><button class="link" type="button" onclick="render()">Reintentar</button>'
+        : !rows.length ? '<p>Todavía no hay atletas activos.</p>' : `
+        ${summary(totals(rows))}
+        ${Array.from(groups, ([group, athletes]) => `<details>
+          <summary>${safe(groupName(group))} · ${athletes.length} ${athletes.length === 1 ? "atleta" : "atletas"}</summary>
+          ${summary(totals(athletes))}
+          <ul>${athletes.map(athlete => `<li><b>${safe(athlete.full_name)}</b>${summary(totals([athlete]))}</li>`).join("")}</ul>
+        </details>`).join("")}
+      `}
+    </article>`;
+}
+
+function adminDashboard({ reports }, plans, workoutReport) {
   const today = workoutDateKey(workoutToday());
   const published = plans.filter(plan => plan.published_at && plan.starts_on <= today &&
     workoutDateKey(addWorkoutDays(new Date(plan.starts_on + "T00:00:00Z"), plan.published_duration - 1)) >= today);
   return `
     <small class="cyan">ADMINISTRACIÓN</small>
     <h1>Hola, ${safe(currentProfile.full_name?.trim().split(/\s+/)[0] || "Administrador")}</h1>
+    ${workoutReport}
     <h2>Pendientes</h2>
     <article class="row"><div><b>Pagos por confirmar</b><br><small>${reports.filter(report => report.month_key > settledDuesThrough).length} por confirmar</small></div>
       <button type="button" class="link" onclick="go(6)">Ver cuotas ›</button></article>
