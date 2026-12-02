@@ -25,38 +25,53 @@ function prepareDevicePush() {
 
 async function updateDevicePushButton() {
   const button = $("enableDevicePush");
-  if (!button || !localPushSupported()) return;
+  const bell = $("headerPush");
   try {
     const subscription = await getDeviceSubscription();
-    if (!subscription && Notification.permission !== "denied") {
+    const label = subscription ? "Desactivar avisos en este dispositivo" : "Activar avisos en este dispositivo";
+    if (button?.isConnected) button.textContent = label;
+    if (bell?.isConnected) {
+      bell.setAttribute("aria-label", label);
+      bell.title = label;
+      bell.setAttribute("aria-pressed", String(Boolean(subscription)));
+    }
+    if (!subscription && localPushSupported() && Notification.permission !== "denied") {
       prepareDevicePush().catch(() => {});
     }
-    if (button.isConnected) button.textContent = subscription ? "Desactivar avisos en este dispositivo" : "Activar avisos en este dispositivo";
   } catch {
     // The click handler can retry if a browser denies subscription inspection.
   }
 }
 
+let changingDevicePush = false;
+
 async function toggleDevicePush(event) {
+  if (changingDevicePush) return;
   const button = event.currentTarget;
   const status = $("devicePushStatus");
+  const announce = message => {
+    if (status?.isConnected) status.textContent = message;
+    if (button.id === "headerPush") window.alert(message);
+  };
   if (!localPushSupported()) {
-    status.textContent = "Si usás iPhone, agregá TEAM FOSTER a la pantalla de inicio y abrila desde ahí.";
+    announce("Si usás iPhone, agregá Team Foster a la pantalla de inicio y abrila desde ahí.");
     return;
   }
+  changingDevicePush = true;
   button.disabled = true;
   try {
+    const existing = Notification.permission === "granted" ? await getDeviceSubscription() : null;
+    if (!window.confirm(existing ? "¿Desactivar los avisos en este dispositivo?" : "¿Activar los avisos en este dispositivo?")) return;
     const permission = Notification.permission === "default"
       ? await Notification.requestPermission() : Notification.permission;
-    const existing = await getDeviceSubscription();
     if (existing) {
       await existing.unsubscribe();
       await TF.devicePush("unsubscribe", { endpoint: existing.endpoint }).catch(() => {});
-      status.textContent = "Avisos desactivados en este dispositivo.";
+      announce("Avisos desactivados en este dispositivo.");
       return;
     }
     if (permission !== "granted") {
-      status.textContent = "Habilitá las notificaciones en los ajustes del dispositivo.";
+      announce("Habilitá las notificaciones en los ajustes del dispositivo.");
       return;
     }
     const [{ publicKey }, registration] = await prepareDevicePush();
@@ -72,12 +87,13 @@ async function toggleDevicePush(event) {
       await subscription.unsubscribe();
       throw error;
     }
-    status.textContent = "Avisos activados en este dispositivo.";
+    announce("Avisos activados en este dispositivo.");
   } catch (error) {
-    status.textContent = error.name === "NotAllowedError"
+    announce(error.name === "NotAllowedError"
       ? "El dispositivo rechazó los avisos. Revisá los permisos de TEAM FOSTER en Ajustes."
-      : error.message || "No se pudieron configurar los avisos. Reintentá.";
+      : error.message || "No se pudieron configurar los avisos. Reintentá.");
   } finally {
+    changingDevicePush = false;
     button.disabled = false;
     updateDevicePushButton();
   }
