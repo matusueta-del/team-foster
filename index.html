@@ -144,6 +144,8 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .widget-slides figcaption{text-align:center;margin:8px 0 0}
 .widget-carousel-controls{display:flex;align-items:center;justify-content:space-between}
 .widget-carousel-controls button{min-width:44px;min-height:44px}
+.widget-platform{margin-block:12px}
+.widget-platform summary{cursor:pointer;font-weight:700}
 .widget-guide-steps{padding-inline-start:20px}
 .widget-guide-steps li{margin:8px 0}
 
@@ -1574,16 +1576,15 @@ startTeamFoster();
 
 <dialog id="widgetGuide" class="install-dialog" aria-labelledby="widgetGuideTitle">
   <h2 id="widgetGuideTitle">¿Qué es un widget?</h2>
-  <h3 class="setup-guide-title">iPhone</h3>
-  <p>Un widget es una tarjeta en la pantalla de inicio que te muestra el entrenamiento de hoy y el de mañana. El contenido cambia de día automáticamente una vez cargado el plan.</p>
-  <div id="widgetSlides" class="widget-slides" aria-label="Ejemplos de widgets"></div>
-  <div class="widget-carousel-controls">
-    <button type="button" class="link" data-widget-step="-1" aria-label="Ejemplo anterior">‹</button>
-    <span id="widgetPreviewNumber" role="status"></span>
-    <button type="button" class="link" data-widget-step="1" aria-label="Ejemplo siguiente">›</button>
-  </div>
-  <details>
-    <summary>Cómo instalarlo en iPhone</summary>
+  <details class="widget-platform" open>
+    <summary>Cómo instalarlo en iOS</summary>
+    <p>Un widget es una tarjeta en la pantalla de inicio que te muestra el entrenamiento de hoy y el de mañana. El contenido cambia de día automáticamente una vez cargado el plan.</p>
+    <div id="widgetSlides" class="widget-slides" aria-label="Ejemplos de widgets"></div>
+    <div class="widget-carousel-controls">
+      <button type="button" class="link" data-widget-step="-1" aria-label="Ejemplo anterior">‹</button>
+      <span id="widgetPreviewNumber" role="status"></span>
+      <button type="button" class="link" data-widget-step="1" aria-label="Ejemplo siguiente">›</button>
+    </div>
     <ol class="widget-guide-steps">
       <li>Instalá <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a>.</li>
       <li>Abrí el <a href="widgets/team-foster-scriptable.txt?v=2" download="Team Foster Scriptable.txt" target="_blank" rel="noopener">código de Team Foster</a> y copialo. En Scriptable, tocá +, pegalo y guardalo como «Team Foster».</li>
@@ -1600,8 +1601,10 @@ startTeamFoster();
     <p class="muted">Cada quincena, Pato publica el plan en Team Foster. Desde «Ver plan en TXT» podés copiarlo con tus ritmos y cargarlo en Scriptable.</p>
     <p class="muted">Si ya usabas el widget, actualizá el código del paso 2 para leer el TXT personal.</p>
   </details>
-  <h3 class="setup-guide-title">Android</h3>
-  <p class="muted">Muy pronto</p>
+  <details class="widget-platform">
+    <summary>Cómo instalarlo en Android</summary>
+    <p class="muted">Muy pronto</p>
+  </details>
   <form method="dialog"><button type="submit" class="primary">Cerrar</button></form>
 </dialog>
 <script>
