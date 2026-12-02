@@ -91,12 +91,6 @@ function fosterSignature(id, whatsAppUrl) {
     </div>
   </div>
 
-  <!-- Estado inicial -->
-  <div data-signature-mystery id="${id}-mystery">
-    <p class="ms-code">CCS · CCM · CCR</p>
-    <p class="ms-mystery">Nada es casualidad.</p>
-  </div>
-
   <div class="ms-divider"></div>
 
   <div data-signature-before id="${id}-before">
@@ -126,7 +120,6 @@ document.getElementById("app").addEventListener("click", event => {
   if (!trigger) return;
 
   const signature = trigger.closest("[data-signature]");
-  const mystery = signature.querySelector("[data-signature-mystery]");
   const before = signature.querySelector("[data-signature-before]");
   const after = signature.querySelector("[data-signature-after]");
   const name = signature.querySelector(".ms-wordmark");
@@ -137,7 +130,6 @@ document.getElementById("app").addEventListener("click", event => {
   trigger.setAttribute("aria-label", solved ? "Volver al enigma" : "Resolver el enigma");
 
   if (!solved) {
-    mystery.hidden = false;
     before.hidden = false;
     after.hidden = true;
     name.setAttribute("aria-hidden", "true");
@@ -148,7 +140,6 @@ document.getElementById("app").addEventListener("click", event => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   signatureTimers.set(signature, setTimeout(() => {
     if (!signature.isConnected) return;
-    mystery.hidden = true;
     before.hidden = true;
     after.hidden = false;
     name.setAttribute("aria-hidden", "false");

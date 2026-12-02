@@ -170,8 +170,16 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 #screenLock .link{margin-top:12px}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.login-intro{padding:65px 0 20px}
-.login-mark{display:flex;justify-content:center;transform:scale(1.6);margin:25px 0 45px}
+#app:has(#loginForm){
+  display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
+  padding-top:max(18px,env(safe-area-inset-top));
+  padding-bottom:max(18px,env(safe-area-inset-bottom))
+}
+.login-layout{flex:none;margin-block:auto}
+.login-intro{padding:8px 0 5px}
+.login-mark{display:flex;justify-content:center;transform:scale(1.25);margin:0 0 19px}
+.login-intro h1{margin:12px 0 9px}
+.login-intro p{margin:0 0 9px}
 #loginEmail{margin:10px 0 20px}
 #loginPassword{margin:10px 0}
 @media (display-mode:standalone){
@@ -188,11 +196,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   #app:has(#loginForm):not(:has(#loginForm input:focus)){
     height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:none
   }
-  .login-intro{padding:clamp(4px,2.5dvh,22px) 0 3px}
-  .login-mark{margin:0 0 12px;transform:scale(1.15)}
-  .login-intro h1{margin:8px 0}
-  .login-intro p{margin:0 0 6px}
-  .login-card{margin:10px 0;padding:14px}
+  .login-card{margin:14px 0;padding:16px}
   #loginEmail{margin:6px 0 10px}
   #loginPassword{margin:6px 0}
   #loginButton{margin-top:6px}
@@ -224,7 +228,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .admin-report ul{list-style:none;margin:10px 0 0;padding:0}
 .admin-report li{padding:9px 0;border-top:1px solid var(--border)}
 .admin-report li>b{display:block;margin-bottom:5px}
-</style><link rel="stylesheet" href="signature.css?v=3"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
+</style><link rel="stylesheet" href="signature.css?v=4"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <h1 id="screenLockTitle">TEAM FOSTER bloqueado</h1>
   <button type="button" class="primary" data-unlock>Desbloquear</button>
@@ -253,7 +257,7 @@ function go(nextPage) {
 <script src="notifications.js?v=20261201"></script>
 <script src="screen-lock.js?v=1"></script>
 
-<script src="signature.js?v=1"></script>
+<script src="signature.js?v=2"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -451,6 +455,7 @@ function showLogin(message = "") {
   originalNav.hidden = true;
 
   $("app").innerHTML = `
+    <div class="login-layout">
     <div class="center login-intro">
       <div class="login-mark">
         ${logo}
@@ -494,6 +499,7 @@ function showLogin(message = "") {
 
     <p class="demo login-team">TEAM FOSTER · RUNNING TEAM</p>
     <div class="ms-signature-login">${fosterSignature("login-signature", supportWhatsApp)}</div>
+    </div>
   `;
 
   $("loginForm").addEventListener("submit", login);

@@ -122,20 +122,6 @@
   height: 10px;
 }
 
-.ms-code {
-  color: #EEEEEE;
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: 1.5px;
-  margin: 8px 0;
-}
-
-.ms-mystery {
-  color: #929298;
-  font-size: 13px;
-  margin: 8px 0 18px;
-}
-
 .ms-divider {
   width: 100%;
   height: 1px;
@@ -193,16 +179,12 @@
 .ms-signature-login .ms-logo { width: 22px; height: 22px; }
 .ms-signature-login .ms-wordmark { font-size: 15px; padding-bottom: 5px; }
 .ms-signature-login .ms-underline { height: 6px; }
-.ms-signature-login .ms-code { font-size: 12px; letter-spacing: .8px; margin: 3px 0; }
-.ms-signature-login .ms-mystery { font-size: 10px; margin: 3px 0 6px; }
 .ms-signature-login .ms-divider { margin: 5px 0; }
 .ms-signature-login .ms-message { font-size: 10px; margin-bottom: 3px; }
 .ms-signature-login .ms-question,
 .ms-signature-login .ms-credit { font-size: 10px; }
 
-:root[data-theme="light"] .ms-wordmark,
-:root[data-theme="light"] .ms-code { color: var(--ink); }
-:root[data-theme="light"] .ms-mystery,
+:root[data-theme="light"] .ms-wordmark { color: var(--ink); }
 :root[data-theme="light"] .ms-message,
 :root[data-theme="light"] .ms-question { color: var(--muted); }
 :root[data-theme="light"] .ms-divider { background: var(--border); }
