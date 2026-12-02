@@ -45,6 +45,12 @@ function athletePanel(athletes, plans, escapeHtml) {
         ${["ccs", "ccm", "ccr"].map(key => `<div><small>${key.toUpperCase()}</small>
           <b>${escapeHtml(paces[key] || "—")}</b><small>min/km</small></div>`).join("")}
       </div></article>`;
+    if (athlete.role === "admin") return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
+      <p class="muted">Administrador y atleta</p>
+      <article><h2>Datos del plan</h2>
+        <p>Grupo: <b>${escapeHtml(groupName(athlete.group_number))}</b></p>
+        <p>Alias: <b>${escapeHtml(athlete.plan_alias || "Sin asignar")}</b></p>
+      </article>`;
     return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <article>
         <h2>Cuenta</h2>
@@ -97,8 +103,8 @@ function athletePanel(athletes, plans, escapeHtml) {
       ${athletes.map(item => `<button type="button" class="row admin-list-button" data-athlete-admin="${escapeHtml(item.id)}"
         data-athlete-name="${escapeHtml(item.full_name)}" data-athlete-group="${escapeHtml(item.group_number)}">
         <span><b>${escapeHtml(item.full_name)}</b><br><small>${escapeHtml(groupName(item.group_number))} ·
-          ${item.selfAdmin ? "Administrador y atleta" : item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}${item.isTest ? " · Prueba" : ""}</small></span>
-        <span class="cyan">Editar ›</span>
+          ${item.selfAdmin || item.role === "admin" ? "Administrador y atleta" : item.active ? "Activa" : "Desactivada"}${item.dues_exempt ? " · Liberado de cuota" : ""}${item.isTest ? " · Prueba" : ""}</small></span>
+        <span class="cyan">${item.role === "admin" && !item.selfAdmin ? "Ver" : "Editar"} ›</span>
       </button>`).join("")}
       <p id="adminAthletesEmpty" class="muted" ${athletes.length ? "hidden" : ""}>No hay atletas para esta búsqueda.</p>
     </article>`;

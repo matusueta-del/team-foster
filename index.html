@@ -286,8 +286,8 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-modes"></script>
-<script src="athletes.js?v=administracion-5"></script>
+<script src="auth.js?v=20261202-roster"></script>
+<script src="athletes.js?v=administracion-6"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
 <script src="admin.js?v=20261202-dash"></script>
@@ -876,9 +876,9 @@ render = async function() {
     }
     if (selectedPage === 5) {
       const [athletes, plans, ownPaces] = await Promise.all([
-        TF.athletes(), TF.groupPlans(), TF.paces(p.id).catch(() => null)
+        TF.athletes({ includeAdmins: true }), TF.groupPlans(), TF.paces(p.id).catch(() => null)
       ]);
-      const roster = [...athletes, { ...p, email: p.accountEmail, paces: ownPaces, selfAdmin: true }];
+      const roster = [...athletes.filter(athlete => athlete.id !== p.id), { ...p, email: p.accountEmail, paces: ownPaces, selfAdmin: true }];
       roster.sort((left, right) => (left.full_name || "").localeCompare(right.full_name || "", "es-AR"));
       html = athletePanel(roster, plans, safe);
     }

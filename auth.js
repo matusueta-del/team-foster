@@ -275,7 +275,7 @@ window.TeamFosterAuth = {
     if (error) throw error;
   },
 
-  async athletes() {
+  async athletes({ includeAdmins = false } = {}) {
     await this.requireAdmin();
     const athletes = [];
     const [contactRows, testAccounts] = await Promise.all([
@@ -287,11 +287,10 @@ window.TeamFosterAuth = {
     const testIds = new Set(testAccounts.data);
     const batchSize = 100;
     for (let offset = 0; ; offset += batchSize) {
-      const { data, error } = await db
-        .from("profiles")
-        .select("id,full_name,group_number,active,dues_exempt,plan_alias,paces(ccs,ccm,ccr)")
-        .neq("role", "admin")
-        .order("full_name")
+      const query = db.from("profiles")
+        .select("id,full_name,group_number,active,dues_exempt,plan_alias,role,paces(ccs,ccm,ccr)");
+      if (!includeAdmins) query.neq("role", "admin");
+      const { data, error } = await query.order("full_name")
         .order("id")
         .range(offset, offset + batchSize - 1);
 
