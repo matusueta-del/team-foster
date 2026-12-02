@@ -261,6 +261,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .plan-load-table button[aria-pressed=true]{outline:1px solid var(--accent)}
 .plan-load-table .progress{margin-top:7px}
 .plan-day-title{margin:16px 0 5px}
+@media(max-width:540px){
+  #app.plan-today{padding-top:8px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .plan-today .plan-heading h1{font-size:22px;margin:4px 0}
+  .plan-today .plan-week-navigation{margin:0 0 5px}
+  .plan-today .plan-week-navigation button{padding-block:2px;min-height:40px}
+  .plan-today .plan-weekstrip button{padding-block:5px;min-height:40px}
+  .plan-today .plan-weekstrip small{margin-bottom:2px}
+  .plan-today article{margin:8px 0;padding:10px 12px}
+  .plan-today article h2{margin:5px 0;font-size:16px}
+  .plan-today article p{margin:5px 0}
+  .plan-today .workout-segments,.plan-today .plan-session-blocks{margin:6px 0 0}
+  .plan-today .workout-segments .row,.plan-today .plan-session-blocks li{padding-block:4px}
+  .plan-today article .primary{margin-top:7px;padding:10px 8px;min-height:40px}
+  .plan-today .profile-card-title{margin-bottom:5px}
+  .plan-today .profile-pace-grid>div{padding-block:4px}
+}
 
 .profile-title-actions{display:flex;align-items:center;gap:8px}
 .theme-switch{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;min-height:40px;border:1px solid var(--border);border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700}
@@ -587,6 +603,7 @@ function showLogin(message = "") {
   clearInterval(profilePaceTimer);
   clearInterval(duesBadgeTimer);
   currentProfile = null;
+  $("app").classList.remove("plan-today");
   applyTheme("dark");
   screenLock.useAccount(null);
   originalHeader.hidden = true;
@@ -1108,7 +1125,9 @@ render = async function() {
   if (version !== renderVersion || !currentProfile)
     return;
 
-  $("app").innerHTML = html + (selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
+  const compactPlan = selectedPage === 1 && p.planView !== "agenda";
+  $("app").classList.toggle("plan-today", compactPlan);
+  $("app").innerHTML = html + (compactPlan || selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
     '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>');
 
   const reportCount = document.querySelector("[data-dues-report-count]");
