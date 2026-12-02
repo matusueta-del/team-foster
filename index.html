@@ -25,7 +25,11 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-intensity{display:block;margin-top:6px}
 .profile-pace-note{margin:13px 0 0}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
-.profile-menu details+details{border-top:1px solid #36393C}
+.profile-menu details+details,.profile-help{border-top:1px solid #36393C}
+.profile-help{display:flex;align-items:center;justify-content:space-between;min-height:47px;color:inherit;text-decoration:none}
+.profile-help .profile-arrow{color:#999;width:16px;height:16px}
+.login-credit{line-height:1.6;margin-bottom:0}
+.login-credit a{display:inline-block;color:#a0a5a8;padding:5px 10px;text-underline-offset:3px}
 .profile-menu summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
 .profile-menu summary{min-height:47px;cursor:pointer;list-style:none}
 .profile-menu summary::-webkit-details-marker{display:none}
@@ -206,6 +210,7 @@ function go(nextPage) {
 
 <script>
 const TF = window.TeamFosterAuth;
+const supportWhatsApp = "https://wa.me/5492477550909";
 let currentProfile = null;
 
 let profilePaceTimer;
@@ -355,6 +360,9 @@ function profileScreen(profile) {
           </summary>
           ${content ?? '<div class="muted">Esta opción todavía no está disponible.</div>'}
         </details>`).join("")}
+      <a class="profile-help" href="${supportWhatsApp}" target="_blank" rel="noopener">
+        <span>Ayuda</span>${profileIcon("chevron-right", "profile-arrow")}
+      </a>
     </article>
     <button type="button" class="link" data-install-app>Agregar a la pantalla de inicio</button>
     <button type="button" class="profile-logout" onclick="logout()">
@@ -425,9 +433,10 @@ function showLogin(message = "") {
       </form>
     </article>
 
-    <p class="demo">
-      TEAM FOSTER · RUNNING TEAM
-    </p>
+    <footer class="demo login-credit">
+      Diseño y Programacion<br>
+      <a href="${supportWhatsApp}" target="_blank" rel="noopener" aria-label="M.S. en WhatsApp">M.S.</a>
+    </footer>
   `;
 
   $("loginForm").addEventListener("submit", login);
