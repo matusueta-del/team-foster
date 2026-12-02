@@ -1,0 +1,58 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..");
+const read = name => fs.readFileSync(path.join(root, name), "utf8");
+const html = read("index.html");
+const functionSource = (name, next) => html.slice(html.indexOf(name), html.indexOf(next));
+
+test("los scripts principales y sus archivos se pueden cargar", () => {
+  for (const [, source] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(source);
+  for (const [, name] of html.matchAll(/<script src="([a-z-]+\.js)(?:\?[^"]+)?"/g)) new vm.Script(read(name));
+  for (const name of ["mediano.png", "grande-series.png", "grande-opciones.png", "team-foster-scriptable.txt"]) {
+    assert.ok(fs.statSync(path.join(root, "widgets", name)).size > 0);
+  }
+});
+
+test("el encabezado muestra los accesos que corresponden a cada cuenta", () => {
+  const context = vm.createContext({
+    originalHeader: { innerHTML: "" },
+    logo: "",
+    adminMode: false,
+    developerMode: false,
+    safe: String,
+    groupName: () => "Grupo 2",
+    profileIcon: name => name,
+    profileInitials: () => "AT",
+    $: () => ({ addEventListener() {} }),
+    toggleDevicePush() {},
+    updateDevicePushButton() {},
+    showHeaderAvatar() {}
+  });
+  vm.runInContext(functionSource("const isAdmin =", "function profileInitials") +
+    functionSource("function renderHeader()", "function switchAdminMode"), context);
+  for (const [profile, administrator, developer] of [
+    [{ active: true, role: "athlete", full_name: "Atleta" }, false, false],
+    [{ active: true, role: "admin", full_name: "Administrador" }, true, false],
+    [{ active: true, role: "admin", full_name: "Desarrollador", developerAccess: true }, true, true]
+  ]) {
+    context.currentProfile = profile;
+    vm.runInContext("renderHeader()", context);
+    const header = context.originalHeader.innerHTML;
+    assert.equal(header.includes('aria-label="Administrador"'), administrator);
+    assert.equal(header.includes('aria-label="Configuración de la app"'), developer);
+    assert.match(header, /id="headerPush"/);
+    assert.match(header, /onclick="refreshApp\(\)"/);
+  }
+});
+
+test("Atletas incluye a administradores y Perfil conserva las opciones nuevas", () => {
+  assert.match(html, /TF\.athletes\(\{ includeAdmins: true \}\)/);
+  assert.match(read("athletes.js"), /Administrador y atleta/);
+  assert.match(html, /Personalización/);
+  assert.match(html, /id="widgetGuide"/);
+  assert.match(html, /Mis Ritmos de referencia/);
+});
