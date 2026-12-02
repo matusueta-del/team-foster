@@ -1729,11 +1729,22 @@ $("widgetGuide").addEventListener("click", event => {
 
 <dialog id="setupGuide" class="install-dialog" aria-labelledby="setupGuideTitle">
   <h2 id="setupGuideTitle">Configurá Team Foster</h2>
-  <ol class="setup-steps">
-    <li><strong>Agregá la app a Inicio.</strong> En iPhone, desde Safari tocá Compartir → Agregar a Inicio. En Android, buscá Instalar app en el menú del navegador.</li>
-    <li><strong>Activá Face ID.</strong> <button type="button" class="link" data-setup-option="face-scan">Abrir bloqueo de pantalla</button></li>
-    <li><strong>Activá las notificaciones.</strong> <button type="button" class="link" data-setup-option="bell">Abrir notificaciones</button></li>
-  </ol>
+  <details class="widget-platform">
+    <summary>Para iPhone</summary>
+    <ol class="setup-steps">
+      <li><strong>Agregá la app a Inicio.</strong> Abrí Team Foster en Safari, tocá Compartir y elegí «Agregar a Inicio». Si aparece «Abrir como app web», dejalo activado.</li>
+      <li><strong>Activá Face ID.</strong> Entrá en Perfil → Bloqueo de pantalla y tocá «Activar bloqueo». <button type="button" class="link" data-setup-option="face-scan">Abrir bloqueo de pantalla</button></li>
+      <li><strong>Activá las notificaciones.</strong> Abrí Team Foster desde su ícono de Inicio, tocá la campanita y permití los avisos cuando iOS te lo pregunte. <button type="button" class="link" data-setup-option="bell">Abrir notificaciones</button></li>
+    </ol>
+  </details>
+  <details class="widget-platform">
+    <summary>Para Android</summary>
+    <ol class="setup-steps">
+      <li><strong>Agregá la app a Inicio.</strong> Abrí Team Foster en Chrome y tocá ⋮. Elegí «Instalar app» o «Agregar a la pantalla principal» y seguí las indicaciones.</li>
+      <li><strong>Activá el bloqueo del dispositivo.</strong> Configurá la huella o el reconocimiento facial en Ajustes de Android, si tu celular es compatible. Después, en Team Foster, entrá en Perfil → Bloqueo de pantalla, tocá «Activar bloqueo» y seguí la verificación de Android. <button type="button" class="link" data-setup-option="face-scan">Abrir bloqueo de pantalla</button></li>
+      <li><strong>Activá las notificaciones.</strong> Tocá la campanita de Team Foster, confirmá la activación y elegí «Permitir» cuando Chrome o Android te lo pregunte. <button type="button" class="link" data-setup-option="bell">Abrir notificaciones</button></li>
+    </ol>
+  </details>
   <form method="dialog"><button type="submit" class="primary">Listo</button></form>
 </dialog>
 
