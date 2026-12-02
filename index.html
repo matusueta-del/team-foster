@@ -261,7 +261,7 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-views"></script>
+<script src="auth.js?v=20261202-modes"></script>
 <script src="athletes.js?v=administracion-5"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
@@ -275,6 +275,7 @@ function go(nextPage) {
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
 let currentProfile = null;
+let developerMode = false;
 
 let profilePaceTimer;
 let duesBadgeTimer;
@@ -284,6 +285,8 @@ const originalNav = document.getElementById("nav");
 const logo = originalHeader.querySelector("svg").outerHTML;
 
 const isAdmin = profile => profile?.active === true && profile.role === "admin" && !profile.mustChangePassword;
+
+const isDeveloper = profile => isAdmin(profile) && profile.developerAccess === true;
 
 function profileInitials(profile) {
   return (profile.full_name ?? "").trim().split(/\s+/)
@@ -449,6 +452,7 @@ function profileScreen(profile) {
 }
 
 function showLogin(message = "") {
+  developerMode = false;
   adminMode = false;
   adminReportPeriod = "week";
   adminDuesMonth = currentDuesMonth();
@@ -593,6 +597,7 @@ async function loadProfile() {
     showTemporaryPassword();
     return;
   }
+  developerMode = false;
   adminMode = isAdmin(currentProfile);
   planAdminStart = null;
   planAdminGroup = null;
@@ -625,7 +630,9 @@ function renderHeader() {
         <button class="admin-mode" type="button" aria-label="Administrador" title="Administrador"
           aria-pressed="${adminMode}" onclick="switchAdminMode(true)">${profileIcon("shield-check")}</button>
         <button class="admin-mode" type="button" aria-label="Atleta" title="Atleta"
-          aria-pressed="${!adminMode}" onclick="switchAdminMode(false)">${profileIcon("user-round")}</button>
+          aria-pressed="${!adminMode && !developerMode}" onclick="switchAdminMode(false)">${profileIcon("user-round")}</button>
+        ${isDeveloper(p) ? `<button class="admin-mode" type="button" aria-label="Configuración de la app"
+          title="Configuración de la app" aria-pressed="${developerMode}" onclick="switchDeveloperMode()">${profileIcon("settings")}</button>` : ""}
       </div>` : `
       <div class="profile-header-name"><b>${safe(p.full_name)}</b><br><small class="cyan">${safe(groupName(p.group_number))}</small></div>`}
     <button type="button" class="avatar" style="border:0" aria-label="Mi perfil" onclick="go(4)">
@@ -634,10 +641,37 @@ function renderHeader() {
 }
 
 function switchAdminMode(enabled) {
-  if (!isAdmin(currentProfile) || enabled === adminMode) return;
+  if (!isAdmin(currentProfile) || (!developerMode && enabled === adminMode)) return;
+  developerMode = false;
   adminMode = enabled;
   renderHeader();
   go(enabled ? 8 : 0);
+}
+
+function switchDeveloperMode() {
+  if (!isDeveloper(currentProfile) || developerMode) return;
+  developerMode = true;
+  adminMode = false;
+  renderHeader();
+  go(9);
+}
+
+function developerScreen() {
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const push = !localPushSupported() ? "No disponible en este navegador" : {
+    granted: "Permitidas en este dispositivo",
+    denied: "Bloqueadas en este dispositivo",
+    default: "Permiso pendiente"
+  }[Notification.permission];
+
+  return `
+    <h1>Configuración de la app</h1>
+    <article>
+      <h2>Diagnóstico</h2>
+      <p>Aplicación instalada: <strong>${installed ? "Sí" : "No"}</strong></p>
+      <p>Notificaciones: <strong>${push}</strong></p>
+      <button type="button" class="link" onclick="go(4)">Abrir preferencias de mi cuenta</button>
+    </article>`;
 }
 
 function showTemporaryPassword() {
@@ -687,6 +721,7 @@ render = async function() {
   const selectedPage = page;
 
   originalNav.classList.toggle("admin-dock", adminMode);
+  originalNav.hidden = developerMode;
   const entries = adminMode
     ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [6, "Cuotas", icons[3]]]
     : names.map((name, index) => [index, name, icons[index]]);
@@ -759,7 +794,15 @@ render = async function() {
       html = profileScreen(p);
     }
 
-    if (selectedPage >= 5 && (!adminMode || !isAdmin(p))) {
+    if (selectedPage === 9) {
+      if (!developerMode || !isDeveloper(p)) {
+        go(0);
+        return;
+      }
+      html = developerScreen();
+    }
+
+    if (selectedPage >= 5 && selectedPage <= 8 && (!adminMode || !isAdmin(p))) {
       go(0);
       return;
     }
@@ -808,7 +851,7 @@ render = async function() {
   if (version !== renderVersion || !currentProfile)
     return;
 
-  $("app").innerHTML = html + (selectedPage === 4 || selectedPage === 0 || adminMode ? "" :
+  $("app").innerHTML = html + (selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
     '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>');
 
   const reportCount = document.querySelector("[data-dues-report-count]");

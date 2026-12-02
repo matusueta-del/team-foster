@@ -94,6 +94,7 @@ window.TeamFosterAuth = {
       accountEmail: user.app_metadata?.team_foster_username ? null : user.email,
       username: user.app_metadata?.team_foster_username,
       mustChangePassword: user.app_metadata?.must_change_password === true,
+      developerAccess: user.app_metadata?.team_foster_developer === true,
       planView: user.user_metadata?.team_foster_plan_view,
       notificationPreferences: user.user_metadata?.team_foster_notifications
     };
