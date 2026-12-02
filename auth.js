@@ -22,6 +22,17 @@ const db = window.supabase.createClient(
 );
 
 window.TeamFosterAuth = {
+  async recordActivity(action) {
+    const { error } = await db.rpc("record_team_foster_activity", { activity_action: action });
+    return !error;
+  },
+
+  async developerActivity(beforeId = null) {
+    const { data, error } = await db.rpc("developer_team_foster_activity", { before_id: beforeId });
+    if (error) throw error;
+    return data;
+  },
+
   async login(identifier, password) {
     const value = identifier.trim();
     const email = value.includes("@") ? value : value.toLowerCase() + "@accounts.team-foster.invalid";
@@ -143,6 +154,7 @@ window.TeamFosterAuth = {
       const { error: refreshError } = await db.auth.refreshSession();
       if (refreshError) throw refreshError;
     }
+    if (action === "complete" || action === "create") this.recordActivity(action === "complete" ? "account_activated" : "athlete_created").catch(() => {});
     return data;
   },
 
@@ -150,6 +162,7 @@ window.TeamFosterAuth = {
     await this.requireAdmin();
     const { data, error } = await db.rpc(fields ? "admin_save_group_plan" : "admin_group_plans", fields);
     if (error) throw error;
+    if (fields) this.recordActivity(fields.publish ? "plan_published" : "plan_draft_saved").catch(() => {});
     return data;
   },
 
@@ -159,6 +172,7 @@ window.TeamFosterAuth = {
       target_plan: planId, expected_updated_at: updatedAt
     });
     if (error) throw error;
+    this.recordActivity("plan_removed").catch(() => {});
   },
 
   async planMembers(group) {
@@ -172,6 +186,7 @@ window.TeamFosterAuth = {
     await this.requireAdmin();
     const { error } = await db.rpc("admin_set_my_plan_details", { requested_alias: alias, requested_group: group });
     if (error) throw error;
+    this.recordActivity("plan_details_updated").catch(() => {});
   },
 
   async savePatricioPlan(alias, group) {
@@ -180,6 +195,7 @@ window.TeamFosterAuth = {
       requested_alias: alias, requested_group: group
     });
     if (error) throw error;
+    this.recordActivity("plan_details_updated").catch(() => {});
   },
 
   async adminWorkoutReport(startDay, endDay) {
@@ -213,6 +229,7 @@ window.TeamFosterAuth = {
       requested_birth_date: birthDate || null
     });
     if (error) throw error;
+    this.recordActivity("profile_updated").catch(() => {});
   },
 
   async avatar(accountId) {
@@ -228,6 +245,7 @@ window.TeamFosterAuth = {
     const { error } = await db.storage.from("athlete-avatars")
       .upload(accountId + "/avatar", file, { upsert: true, cacheControl: "0" });
     if (error) throw error;
+    this.recordActivity("avatar_updated").catch(() => {});
   },
 
   async changePassword(accountId, password) {
@@ -235,6 +253,7 @@ window.TeamFosterAuth = {
     if (profile?.id !== accountId) throw new Error("La sesión cambió");
     const { error } = await db.auth.updateUser({ password });
     if (error) throw error;
+    this.recordActivity("password_changed").catch(() => {});
   },
 
   async requireAdmin() {
@@ -255,6 +274,7 @@ window.TeamFosterAuth = {
       const body = await error.context?.json?.().catch(() => null);
       throw new Error(body?.message ?? "No se pudo enviar la invitación. Reintentá.");
     }
+    this.recordActivity("athlete_invited").catch(() => {});
     return data;
   },
 
@@ -282,6 +302,7 @@ window.TeamFosterAuth = {
     }
     const { error } = await db.auth.updateUser({ password });
     if (error) throw error;
+    this.recordActivity("account_activated").catch(() => {});
   },
 
   async athletes({ includeAdmins = false } = {}) {
@@ -313,6 +334,7 @@ window.TeamFosterAuth = {
     await this.requireAdmin();
     const { error } = await db.rpc("admin_update_athlete_profile", fields);
     if (error) throw error;
+    this.recordActivity("athlete_updated").catch(() => {});
   },
 
   async savePreferences(accountId, key, value) {
@@ -326,6 +348,9 @@ window.TeamFosterAuth = {
     if (!metadataKey) throw new Error("Preferencia no válida");
     const { error } = await db.auth.updateUser({ data: { [metadataKey]: value } });
     if (error) throw error;
+    const action = key === "theme" ? (value === "light" ? "light_theme" : "dark_theme") :
+      key === "planView" ? "plan_view" : "push_preferences";
+    this.recordActivity(action).catch(() => {});
   },
 
   async workouts(accountId, start, end) {
@@ -351,6 +376,7 @@ window.TeamFosterAuth = {
     if (profile?.id !== accountId || profile.mustChangePassword) throw new Error("La sesión cambió");
     const { error } = await db.rpc("reset_my_workout_progress");
     if (error) throw error;
+    this.recordActivity("progress_reset").catch(() => {});
   },
 
   async saveWorkoutCompletion(accountId, workoutId, distance, usePlannedDistance) {
@@ -362,6 +388,7 @@ window.TeamFosterAuth = {
       use_planned_distance: usePlannedDistance
     });
     if (error) throw error;
+    this.recordActivity("workout_saved").catch(() => {});
   },
 
   async payments(accountId) {
@@ -384,6 +411,7 @@ window.TeamFosterAuth = {
     if (profile?.id !== accountId) throw new Error("La sesión cambió");
     const { error } = await db.rpc("report_my_dues_payment", { month_key: month });
     if (error) throw error;
+    this.recordActivity("payment_reported").catch(() => {});
   },
 
   async adminDues(action = "overview", fields = {}) {
@@ -396,6 +424,7 @@ window.TeamFosterAuth = {
     }[action];
     const { data, error } = await db.rpc(rpc, fields);
     if (error) throw error;
+    if (action !== "overview") this.recordActivity("payment_managed").catch(() => {});
     return data;
   }
 };
