@@ -26,12 +26,14 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-identity h2{font-size:21px;margin:10px 0 5px;overflow-wrap:anywhere}
 .profile-role{margin:0;color:var(--accent);font-size:12px;font-weight:700;text-transform:uppercase}
 .profile-coach{margin:7px 0 0}
-.profile-card-title{margin-bottom:14px}
+.plan-pace-card{padding:12px 14px}
+.profile-card-title{margin-bottom:8px}
 .profile-pace-grid{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}
-.profile-pace-grid b{font-size:clamp(19px,6vw,29px)}
+.profile-pace-grid>div{padding:6px 4px}
+.profile-pace-grid b{font-size:clamp(17px,5vw,23px)}
 .profile-pace-grid .profile-unit{display:block}
-.profile-intensity{display:block;margin-top:6px}
-.profile-pace-note{margin:13px 0 0}
+.profile-intensity{display:block;margin-top:2px}
+.profile-pace-note{margin:8px 0 0;font-size:12px}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
 .profile-menu details+details{border-top:1px solid var(--border)}
 .profile-menu summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
@@ -449,6 +451,17 @@ async function saveProfileTheme(theme, status) {
   }
 }
 
+function planPacesCard(paces) {
+  return `    <article class="plan-pace-card">
+      <div class="row profile-card-title">
+        <h2>Mis ritmos</h2>
+        ${profileIcon("timer")}
+      </div>
+      <div id="profilePaces" aria-live="polite">${paceGrid(paces)}</div>
+      <p class="muted profile-pace-note">Ritmos asignados por tu entrenador</p>
+    </article>`;
+}
+
 function profileScreen(profile) {
   const menu = [
     ["Datos personales", "user-round", `
@@ -521,14 +534,6 @@ function profileScreen(profile) {
       <p class="profile-role">${safe(groupName(profile.group_number))} · ${isAdmin(profile) && adminMode ? "Administrador" : "Atleta"}</p>
       <p class="muted profile-coach">Entrenador: Patricio Foster</p>
     </section>
-    <article>
-      <div class="row profile-card-title">
-        <h2>Mis ritmos</h2>
-        ${profileIcon("timer")}
-      </div>
-      <div id="profilePaces" aria-live="polite">Cargando ritmos…</div>
-      <p class="muted profile-pace-note">Ritmos asignados por tu entrenador</p>
-    </article>
     <article id="profileMenu" class="profile-menu" aria-label="Menú de perfil">
       ${menu.map(([label, icon, content]) => `
         <details id="profile-option-${icon}">
@@ -1007,7 +1012,7 @@ render = async function() {
         });
       }
       const [workouts, paces] = await planWeekData.result;
-      html = planScreen(workouts, today, start, end, p.planView, paces);
+      html = planScreen(workouts, today, start, end, p.planView, paces) + planPacesCard(paces);
     }
 
     if (selectedPage === 2) {
@@ -1099,12 +1104,11 @@ render = async function() {
   }
   const profilePaces = $("profilePaces");
   if (profilePaces) {
-    loadProfilePaces(profilePaces, p);
     profilePaceTimer = setInterval(() => {
       if (!document.hidden) loadProfilePaces(profilePaces, p, { background: true });
     }, 30000);
-    bindProfileDetails(p);
   }
+  if ($("profilePersonalForm")) bindProfileDetails(p);
   $("adminReportPeriod")?.addEventListener("change", event => {
     adminReportPeriod = event.currentTarget.value;
     render();
@@ -1370,15 +1374,8 @@ function bindProfileDetails(profile) {
   });
 }
 
-async function loadProfilePaces(container, profile, { background = false } = {}) {
-  if (container.dataset.loading) return;
-  container.dataset.loading = "true";
-  if (!background) container.textContent = "Cargando ritmos…";
-  try {
-    const paces = await TF.paces(profile.id);
-    if (!container.isConnected || currentProfile !== profile) return;
-
-    container.innerHTML = `
+function paceGrid(paces) {
+  return `
       <div class="grid profile-pace-grid">
         ${[["ccs", "Suave"], ["ccm", "Media"], ["ccr", "Rápida"]].map(([key, intensity]) => {
           const pace = String(paces?.[key] ?? "").trim();
@@ -1391,6 +1388,17 @@ async function loadProfilePaces(container, profile, { background = false } = {})
         }).join("")}
       </div>
     `;
+}
+
+async function loadProfilePaces(container, profile, { background = false } = {}) {
+  if (container.dataset.loading) return;
+  container.dataset.loading = "true";
+  if (!background) container.textContent = "Cargando ritmos…";
+  try {
+    const paces = await TF.paces(profile.id);
+    if (!container.isConnected || currentProfile !== profile) return;
+
+    container.innerHTML = paceGrid(paces);
   } catch {
     if (background || !container.isConnected || currentProfile !== profile) return;
     container.innerHTML = `
