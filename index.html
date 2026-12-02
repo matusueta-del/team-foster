@@ -771,10 +771,12 @@ async function loadProfile() {
     adminMode = true;
     developerMode = false;
     page = 6;
+    logActivity("push_opened");
   } else if (["0", "1", "3"].includes(notificationPage)) {
     adminMode = false;
     developerMode = false;
     page = Number(notificationPage);
+    logActivity("push_opened");
   }
   renderHeader();
   await render();
@@ -957,7 +959,8 @@ const activityLabels = {
   account_activated: "Activó su cuenta", password_changed: "Cambió su contraseña",
   installed: "Agregó Team Foster a Inicio", face_lock_on: "Activó el bloqueo biométrico",
   face_lock_off: "Desactivó el bloqueo biométrico", push_on: "Activó las notificaciones",
-  push_off: "Desactivó las notificaciones", light_theme: "Cambió a modo claro",
+  push_off: "Desactivó las notificaciones", push_accepted: "Envío de notificación aceptado",
+  push_opened: "Abrió una notificación", light_theme: "Cambió a modo claro",
   dark_theme: "Cambió a modo oscuro", push_preferences: "Cambió las preferencias de avisos",
   plan_view: "Cambió la vista de Plan", workout_saved: "Registró un entrenamiento",
   progress_reset: "Restableció su progreso", payment_reported: "Informó un pago",
