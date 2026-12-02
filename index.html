@@ -142,9 +142,8 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .admin-athletes-title{flex-wrap:wrap}
 .admin-athletes-title h1{margin-bottom:12px}
 .admin-athletes-title .link{display:flex;align-items:center;gap:4px;border-radius:8px;font-weight:700}
-.admin-athletes-title .admin-invite{background:var(--accent);color:var(--on-accent)}
-.admin-athletes-title .admin-invite svg{color:var(--on-accent)}
-.admin-athletes-title .admin-manual{background:var(--accent-soft)}
+.admin-athletes-title :is(.admin-invite,.admin-manual){background:var(--accent);color:var(--on-accent)}
+.admin-athletes-title :is(.admin-invite,.admin-manual) svg{color:var(--on-accent)}
 .admin-athletes-title svg{width:15px;height:15px}
 .admin-athlete-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,40%);gap:8px}
 .admin-athlete-filters label{color:var(--muted);font-size:12px}
