@@ -155,7 +155,7 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .admin-mode svg{color:var(--muted);width:19px;height:19px}
 .admin-mode[aria-pressed=true]{background:var(--accent-soft)}
 .admin-mode[aria-pressed=true] svg{color:var(--accent)}
-nav.admin-dock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(11px + env(safe-area-inset-bottom));width:min(518px,calc(100% - 22px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
+nav.admin-dock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(11px + env(safe-area-inset-bottom));width:min(518px,calc(100% - 22px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
 nav.admin-dock button{display:grid;justify-items:center;gap:4px;width:100%;max-width:none;padding:7px 0;color:var(--muted);font-size:11px;font-weight:600}
 nav.admin-dock svg{width:18px;height:18px;margin:0}
 nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-soft);color:var(--accent)}
@@ -976,7 +976,7 @@ render = async function() {
   originalNav.classList.toggle("admin-dock", adminMode);
   originalNav.hidden = developerMode;
   const entries = adminMode
-    ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [6, "Cuotas", icons[3]], [4, "Perfil", icons[4]]]
+    ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [6, "Cuotas", icons[3]]]
     : names.map((name, index) => [index, name, icons[index]]);
   originalNav.setAttribute("aria-label", adminMode ? "Menú administrador" : "Menú atleta");
   originalNav.innerHTML = entries.map(([target, name, icon]) => `
