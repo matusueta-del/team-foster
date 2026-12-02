@@ -2,11 +2,11 @@
 try {
   if (localStorage.getItem("team-foster-theme") === "light") {
     document.documentElement.dataset.theme = "light";
-    document.querySelector('meta[name="theme-color"]').content = "#f5f8fa";
+    document.querySelector('meta[name="theme-color"]').content = "#f1f4f6";
   }
 } catch {}
 </script><style>:root{color-scheme:dark;--on-accent:#111315;--canvas:#111315;--surface:#222527;--border:#36393c;--track:#41484d;--muted:#a0a5a8;--accent:#00bfff;--accent-soft:#163b48;--accent-border:#13546c;--success-bg:#183a2d;--success:#40d98b;--published:#72e2a1;--warning:#ffd089;--warning-bg:#49381f;--danger:#ef7777;--error:#ff8080;--chart-bg:#18252b;--chart-border:#28424e;--chart-selected:#102129;--chart-track:#10191e;--toggle-track:#53595e;--secondary:#999;--overlay:#111315b3;--ink:#fff;}
-:root[data-theme="light"]{color-scheme:light;--on-accent:#fff;--canvas:#f5f8fa;--surface:#ffffff;--border:#d4dee5;--track:#b9c8d3;--muted:#4e6270;--accent:#00688d;--accent-soft:#d8f0f9;--accent-border:#91c4d5;--success-bg:#ddf5e8;--success:#14663c;--published:#17623d;--warning:#794809;--warning-bg:#fff0d6;--danger:#a72533;--error:#a72533;--chart-bg:#eaf5fa;--chart-border:#bdd8e5;--chart-selected:#d5edf7;--chart-track:#c9dfe9;--toggle-track:#667a89;--secondary:#506676;--overlay:#15232a8c;--ink:#14232c;}
+:root[data-theme="light"]{color-scheme:light;--on-accent:#fff;--canvas:#f1f4f6;--surface:#f8fafb;--border:#d4dee5;--track:#b9c8d3;--muted:#4e6270;--accent:#00688d;--accent-soft:#d8f0f9;--accent-border:#91c4d5;--success-bg:#ddf5e8;--success:#14663c;--published:#17623d;--warning:#794809;--warning-bg:#fff0d6;--danger:#a72533;--error:#a72533;--chart-bg:#eaf5fa;--chart-border:#bdd8e5;--chart-selected:#d5edf7;--chart-track:#c9dfe9;--toggle-track:#667a89;--secondary:#506676;--overlay:#15232a8c;--ink:#14232c;}
 
 *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main,header{max-width:540px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}small,.muted{color:var(--muted)}b,strong{font-weight:700}.cyan{color:var(--accent)}h1{font-size:26px;margin:12px 0 20px}h2{font-size:17px}h3{font-size:14px;margin:0}article{background:var(--surface);border-radius:18px;padding:18px;margin:14px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.metric{font-size:32px;font-weight:800;color:var(--accent)}.line{border-top:1px solid var(--border);margin:15px 0}.days,.tabs{display:flex;gap:6px}.days button,.tabs button{flex:1;padding:10px 3px;background:var(--surface);color:var(--ink);border:0;border-radius:10px}.days button.on,.tabs button.on,button.primary{background:var(--accent);color:var(--on-accent)}button{font:inherit;cursor:pointer}button.primary{width:100%;border:0;border-radius:12px;padding:14px;font-weight:700;margin-top:12px}.bar{display:flex;height:24px;border-radius:6px;overflow:hidden;margin:20px 0}.bar span{display:grid;place-items:center;font-size:11px;font-weight:bold}.avatar{background:var(--accent-soft);color:var(--accent);border-radius:50%;display:grid;place-items:center;width:38px;height:38px;font-weight:bold}.center{text-align:center}.bigavatar{width:84px;height:84px;font-size:28px;margin:auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.grid>div{background:var(--canvas);border-radius:10px;padding:12px 4px}.grid b{display:block;color:var(--accent);font-size:23px}.timeline{border-left:2px solid var(--accent-border);padding-left:15px;margin:18px 0}.timeline .row{margin:18px 0}.graph{height:90px;display:flex;align-items:end;gap:5px;margin:15px 0}.graph i{background:var(--accent);flex:1;border-radius:3px 3px 0 0}.graph em{background:var(--accent-border);flex:.5;height:10px}.chart{display:flex;height:120px;align-items:end;gap:8px}.chart>div{flex:1;text-align:center}.chart i{display:block;background:var(--track);border-radius:5px 5px 0 0;position:relative;overflow:hidden}.chart i span{position:absolute;bottom:0;left:0;right:0;background:var(--accent)}nav{position:fixed;bottom:0;left:0;right:0;background:var(--canvas);border-top:1px solid var(--border);display:flex;justify-content:center;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:2}nav button{width:20%;max-width:108px;background:none;border:0;color:var(--secondary);font-size:11px}nav svg{display:block;margin:0 auto 5px;width:24px;height:24px}nav button.on{color:var(--accent)}main{padding-bottom:110px}.progress{height:8px;background:var(--track);border-radius:8px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent)}.tag{font-size:11px;color:var(--muted)}.demo{font-size:11px;color:var(--muted);text-align:center;margin-top:20px}input{background:var(--canvas);border:1px solid var(--track);color:var(--ink);padding:12px;border-radius:8px;width:100%}button.link{background:none;border:0;color:var(--accent);padding:8px}.option{background:var(--canvas);padding:15px;border-radius:12px;margin:12px 0}
 [hidden]{display:none!important}
@@ -228,6 +228,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .admin-report ul{list-style:none;margin:10px 0 0;padding:0}
 .admin-report li{padding:9px 0;border-top:1px solid var(--border)}
 .admin-report li>b{display:block;margin-bottom:5px}
+.plan-weekstrip button{min-height:46px}
+.plan-weekstrip button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.plan-weekstrip button b{display:block;font-size:15px}
+.plan-agenda{padding:0 14px}
+.plan-agenda-row{display:grid;grid-template-columns:45px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:45px;overflow-wrap:anywhere}
+.plan-agenda-row .cyan{font-size:12px;white-space:nowrap}
+.plan-agenda > * + *{border-top:1px solid var(--border)}
+.plan-agenda summary{list-style:none;cursor:pointer}
+.plan-agenda summary::-webkit-details-marker{display:none}
+.plan-agenda-session{padding:0 0 12px 8px;border-left:2px solid var(--accent-border)}
+.plan-session-blocks{margin:10px 0 0;padding:0;list-style:none}
+.plan-session-blocks li{padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
 </style><link rel="stylesheet" href="signature.css?v=4"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <h1 id="screenLockTitle">TEAM FOSTER bloqueado</h1>
@@ -241,6 +253,7 @@ const installInviteLink = new URL(location.href).searchParams.has("invite_token"
 let page = 0;
 let render;
 function go(nextPage) {
+  if (page === 1 || nextPage === 1) planWeekData = null;
   page = nextPage;
   render();
   window.scrollTo(0, 0);
@@ -248,10 +261,10 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-dash"></script>
+<script src="auth.js?v=20261202-views"></script>
 <script src="athletes.js?v=administracion-5"></script>
 <script src="dues.js?v=20261202-dash"></script>
-<script src="progress.js?v=20261202-greeting"></script>
+<script src="progress.js?v=20261202-views"></script>
 <script src="admin.js?v=20261202-dash"></script>
 <script src="plan-import.js?v=7"></script>
 <script src="notifications.js?v=20261201"></script>
@@ -446,6 +459,7 @@ function showLogin(message = "") {
   progressPeriod = "week";
   selectedPlanDay = null;
   planWeekOffset = 0;
+  planWeekData = null;
   openPlanWorkout = null;
   clearInterval(profilePaceTimer);
   clearInterval(duesBadgeTimer);
@@ -684,8 +698,10 @@ render = async function() {
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${name}
     </button>`).join("");
 
-  $("app").innerHTML =
-    '<p class="center muted">Cargando...</p>';
+  if (selectedPage !== 1 || !planWeekData?.ready || planWeekData.offset !== planWeekOffset ||
+      planWeekData.account !== p.id || planWeekData.today !== workoutDateKey(workoutToday())) {
+    $("app").innerHTML = '<p class="center muted">Cargando...</p>';
+  }
 
   let html = "";
 
@@ -707,10 +723,23 @@ render = async function() {
     if (selectedPage === 1) {
       const today = workoutToday();
       const [start, end] = workoutRange("week", addWorkoutDays(today, planWeekOffset * 7));
-      const [workouts, paces] = await Promise.all([
-        TF.workouts(p.id, workoutDateKey(start), workoutDateKey(end)),
-        TF.paces(p.id).catch(() => null)
-      ]);
+      const todayKey = workoutDateKey(today);
+      const startKey = workoutDateKey(start);
+      if (planWeekData?.account !== p.id || planWeekData.start !== startKey || planWeekData.today !== todayKey) {
+        const entry = { account: p.id, start: startKey, offset: planWeekOffset, today: todayKey, ready: false };
+        planWeekData = entry;
+        entry.result = Promise.all([
+          TF.workouts(p.id, startKey, workoutDateKey(end)),
+          TF.paces(p.id).catch(() => null)
+        ]).then(result => {
+          entry.ready = true;
+          return result;
+        }, error => {
+          if (planWeekData === entry) planWeekData = null;
+          throw error;
+        });
+      }
+      const [workouts, paces] = await planWeekData.result;
       html = planScreen(workouts, today, start, end, p.planView, paces);
     }
 
@@ -850,7 +879,7 @@ $("app").addEventListener("click", async event => {
     const root = document.documentElement;
     const theme = root.dataset.theme === "light" ? "dark" : "light";
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f5f8fa" : "#111315";
+    document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f1f4f6" : "#111315";
     try { localStorage.setItem("team-foster-theme", theme); } catch {}
     themeSwitch.innerHTML = themeSwitchLabel();
     return;
@@ -911,29 +940,46 @@ $("app").addEventListener("change", async event => {
   const options = field.closest("#planViewOptions, #profileNotificationOptions");
   if (!options) return;
   const profile = currentProfile;
-  const isPlan = options.id === "planViewOptions";
-  const key = isPlan ? "planView" : "notificationPreferences";
+  if (options.id === "planViewOptions") {
+    if (planViewSaves.has(profile) || !Object.hasOwn(planViews, field.value)) return;
+    const previous = profile.planView;
+    const next = field.value;
+    planViewSaves.add(profile);
+    profile.planView = next;
+    const apply = render();
+    try {
+      await TF.savePreferences(profile.id, "planView", next);
+      await apply;
+      if (currentProfile === profile && page === 1) $("app").querySelector(".plan-view-picker summary")?.focus();
+    } catch {
+      profile.planView = previous;
+      if (currentProfile === profile && page === 1) {
+        await render();
+        const picker = $("app").querySelector(".plan-view-picker");
+        if (picker) {
+          picker.open = true;
+          picker.querySelector('[role="status"]').textContent = "No se pudo guardar la vista. Reintentá.";
+        }
+      }
+    } finally {
+      planViewSaves.delete(profile);
+      if (currentProfile === profile && $("planViewOptions")) $("planViewOptions").disabled = false;
+    }
+    return;
+  }
+  const key = "notificationPreferences";
   const previous = profile[key];
-  const value = isPlan ? field.value : Object.fromEntries(
-    [...options.querySelectorAll("input")].map(input => [input.name, input.checked])
-  );
+  const value = Object.fromEntries([...options.querySelectorAll("input")].map(input => [input.name, input.checked]));
   const status = options.querySelector('[role="status"]');
   options.disabled = true;
   status.textContent = "Guardando…";
   try {
     await TF.savePreferences(profile.id, key, value);
     profile[key] = value;
-    if (isPlan && options.isConnected && currentProfile === profile) {
-      await render();
-      $("app").querySelector(".plan-view-picker summary")?.focus();
-    } else {
-      status.textContent = "Preferencias guardadas.";
-    }
+    status.textContent = "Preferencias guardadas.";
   } catch {
     options.querySelectorAll("input").forEach(input => {
-      input.checked = isPlan
-        ? input.value === (Object.hasOwn(planViews, previous) ? previous : "weekly")
-        : previous?.[input.name] !== false;
+      input.checked = previous?.[input.name] !== false;
     });
     status.textContent = "No se pudieron guardar los cambios. Reintentá.";
   } finally {

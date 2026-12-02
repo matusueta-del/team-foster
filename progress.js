@@ -70,7 +70,7 @@ function workoutActions(workout, today) {
     </form>`;
 }
 
-function workoutDetails(workout, paces) {
+function workoutDetails(workout, paces, planBlocks = false) {
   if (!workout.description) return "";
   const text = workout.description.trim();
   const segments = text.split(/\s*\+\s*/).map(part => part.match(/^(\d+(?:[.,]\d+)?)\s*kms?\s+(CCS|CCM|CCR)$/i));
@@ -80,10 +80,22 @@ function workoutDetails(workout, paces) {
       return `<div class="row"><span>${safe(km)} km · ${type.toUpperCase()}</span>
         ${pace ? `<b class="cyan">${safe(pace)} min/km</b>` : ""}</div>`;
     }).join("")}</div>`;
+  const blocks = text.split(/\r?\n/);
+  if (planBlocks && blocks.length > 1) {
+    const labels = blocks.map((block, index) => {
+      const warmup = block.match(/^(\d+(?:[.,]\d+)?)\s*kms?\s+EC\.?$/i);
+      const cooldown = index === blocks.length - 1 && warmup == null && blocks[0].match(/\bEC\.?$/i)
+        && block.match(/^(\d+(?:[.,]\d+)?)\s*kms?\s+reg\.?$/i);
+      if (warmup) return `Entrada en calor · ${warmup[1]} km`;
+      if (cooldown) return `Vuelta a la calma · ${cooldown[1]} km`;
+      return block;
+    });
+    return `<ul class="plan-session-blocks">${labels.map(label => `<li>${safe(label)}</li>`).join("")}</ul>`;
+  }
   return `<p class="workout-description">${safe(workout.description)}</p>`;
 }
 
-function workoutCards(workouts, today, { home = false, paces } = {}) {
+function workoutCards(workouts, today, { home = false, paces, planBlocks = false } = {}) {
   return workouts.map(workout => {
     const day = workoutDayLabel.format(new Date(workout.workout_date + "T00:00:00Z"));
     if (workout.is_rest) return `<article><small>${day}</small><h2>Día de descanso</h2></article>`;
@@ -94,7 +106,7 @@ function workoutCards(workouts, today, { home = false, paces } = {}) {
         ${workout.planned_km == null ? "" : home
           ? `<p class="home-total">total: <strong>${workoutKm.format(workout.planned_km)}km</strong></p>`
           : `<p class="muted">${workoutKm.format(workout.planned_km)} km planificados</p>`}
-        ${workoutDetails(workout, paces)}
+        ${workoutDetails(workout, paces, planBlocks)}
         ${workoutActions(workout, today)}
         ${home ? '<button type="button" class="link home-plan-link" onclick="go(1)">Ver plan semanal ›</button>' : ""}
       </article>`;
@@ -102,29 +114,36 @@ function workoutCards(workouts, today, { home = false, paces } = {}) {
 }
 
 const planViews = {
-  weekly: "Carga semanal",
-  calendar: "Distancia por día",
-  today: "Entrenamiento de hoy"
+  today: "Entrenamiento del día",
+  agenda: "Agenda semanal"
 };
 let selectedPlanDay = null;
 let planWeekOffset = 0;
 let openPlanWorkout = null;
+let planWeekData = null;
+const planViewSaves = new WeakSet();
 const planDayNames = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function planScreen(workouts, today, start, end, savedView, paces) {
-  const view = Object.hasOwn(planViews, savedView) ? savedView : "weekly";
+  const view = Object.hasOwn(planViews, savedView) ? savedView : "today";
   const todayKey = workoutDateKey(today);
+  const grouped = new Map();
+  for (const workout of workouts) {
+    const sessions = grouped.get(workout.workout_date) ?? [];
+    sessions.push(workout);
+    grouped.set(workout.workout_date, sessions);
+  }
   const days = planDayNames.map((short, index) => {
     const date = addWorkoutDays(start, index);
     const key = workoutDateKey(date);
-    return { short, date, key, workouts: workouts.filter(workout => workout.workout_date === key) };
+    return { short, date, key, workouts: grouped.get(key) ?? [] };
   });
   const selected = days.find(day => day.key === selectedPlanDay) ?? days.find(day => day.key === todayKey) ?? days[0];
   const header = `
     <div class="row plan-heading"><h1>Mi plan</h1>
       <details class="plan-view-picker">
-        <summary>${profileIcon("layout-grid")} Editar vista</summary>
-        <fieldset id="planViewOptions"><legend class="plan-visually-hidden">Vista del plan</legend>
+        <summary>${profileIcon("layout-grid")} Cambiar vista</summary>
+        <fieldset id="planViewOptions" ${planViewSaves.has(currentProfile) ? "disabled" : ""}><legend class="plan-visually-hidden">Vista del plan</legend>
           ${Object.entries(planViews).map(([key, label]) => `
             <label><input type="radio" name="planView" value="${key}" ${key === view ? "checked" : ""}> ${label}</label>`).join("")}
           <p class="muted" role="status"></p>
@@ -137,34 +156,32 @@ function planScreen(workouts, today, start, end, savedView, paces) {
       <button type="button" class="link" aria-label="Semana siguiente" data-plan-week-change="1">›</button>
     </div>`;
 
-  const distances = days.map(day => workoutTotals(day.workouts.filter(workout => !workout.is_rest)).planned);
-  const peak = Math.max(1, ...distances);
-  const total = distances.reduce((sum, distance) => sum + distance, 0);
-  const sessionCount = workouts.filter(workout => !workout.is_rest).length;
-  const dayControls = days.map((day, index) => {
-    const km = distances[index];
-    const load = km / peak * 100;
-    const description = day.workouts.some(workout => !workout.is_rest)
-      ? km ? `${workoutKm.format(km)} km` : "Sin distancia"
-      : day.workouts.length ? "Descanso" : "Sin sesión";
-    const attributes = `type="button" data-plan-day="${day.key}" aria-pressed="${day === selected}"
-      aria-label="${day.short} ${day.date.getUTCDate()}, ${description}"`;
-    if (view === "calendar") return `<button ${attributes}>
-      <span class="row"><b>${day.short} ${day.date.getUTCDate()}</b><small>${description}</small></span>
-      <span class="progress" style="display:block" aria-hidden="true"><i style="width:${load}%"></i></span>
-    </button>`;
-    return `<button ${attributes}><small>${km ? workoutKm.format(km) : "–"}</small>
-      <span class="plantick" style="--load:${load}%" aria-hidden="true"><i></i></span><b>${day.short}</b></button>`;
-  }).join("");
-  const chart = `<article class="plan-load">
-    <div class="row"><h2>Distancia prevista</h2><span class="plan-load-total">${workoutKm.format(total)} km</span></div>
-    <p class="muted">${sessionCount} ${sessionCount === 1 ? "entrenamiento" : "entrenamientos"} esta semana</p>
-    <div class="${view === "calendar" ? "plan-load-table" : "plan-bars"}">${dayControls}</div>
+  if (view === "agenda") return header + `<article class="plan-agenda">
+    ${days.map(day => {
+      const label = `${day.short} ${day.date.getUTCDate()}`;
+      if (!day.workouts.length) return `<div class="plan-agenda-row"><small>${label}</small>
+        <span class="muted">Sin entrenamiento</span></div>`;
+      return day.workouts.map(workout => {
+        if (workout.is_rest) return `<div class="plan-agenda-row"><small>${label}</small><span>Descanso</span></div>`;
+        const distance = workout.planned_km != null ? workoutKm.format(workout.planned_km) + " km"
+          : /\s+o\s+/i.test(workout.description ?? "") ? "A elección" : "";
+        const isOpen = openPlanWorkout ? openPlanWorkout === workout.id : day === selected;
+        return `<details name="foster-plan-agenda" data-plan-workout="${safe(workout.id)}" ${isOpen ? "open" : ""}>
+          <summary class="plan-agenda-row"><small>${label}</small>
+            <b>${safe(workout.title)}</b><span class="cyan">${distance} ›</span></summary>
+          <div class="plan-agenda-session">
+            ${workoutDetails(workout, paces, true)}
+            ${workoutActions(workout, todayKey)}
+          </div></details>`;
+      }).join("");
+    }).join("")}
   </article>`;
-  const detail = `<h2 class="plan-day-title">${workoutDayLabel.format(selected.date)}</h2>` +
-    (selected.workouts.length ? workoutCards(selected.workouts, todayKey, { paces })
-      : '<article class="muted">Sin entrenamiento asignado para este día.</article>');
-  return header + (view === "today" ? detail + chart : chart + detail);
+
+  return header + `<div class="plan-weekstrip" role="group" aria-label="Días del plan">
+    ${days.map(day => `<button type="button" data-plan-day="${day.key}" aria-pressed="${day === selected}">
+      <small>${day.short}</small><b>${day.date.getUTCDate()}</b></button>`).join("")}
+  </div>` + (selected.workouts.length ? workoutCards(selected.workouts, todayKey, { paces, planBlocks: true })
+    : '<article class="muted">Sin entrenamiento asignado para este día.</article>');
 }
 
 function progressBuckets(period, start, end) {
@@ -350,7 +367,10 @@ async function submitWorkout(event) {
   status.textContent = "Guardando…";
   try {
     await TF.saveWorkoutCompletion(profile.id, form.dataset.workoutId, distanceField, distanceField === null);
-    if (form.isConnected && currentProfile === profile) await render();
+    if (currentProfile === profile) {
+      planWeekData = null;
+      if (form.isConnected || page === 1) await render();
+    }
   } catch {
     status.textContent = "No se pudo guardar el entrenamiento. Reintentá.";
   } finally {

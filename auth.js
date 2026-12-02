@@ -102,14 +102,12 @@ window.TeamFosterAuth = {
   async paces(accountId) {
     const profile = await this.profile();
     if (!profile || profile.id !== accountId) throw new Error("La sesión cambió");
-    const { data, error } = await db
-      .from("paces")
-      .select("ccs,ccm,ccr")
-      .eq("athlete_id", profile.id)
-      .maybeSingle();
+    const [{ data, error }, { data: groupPaces, error: paceError }] = await Promise.all([
+      db.from("paces").select("ccs,ccm,ccr").eq("athlete_id", profile.id).maybeSingle(),
+      db.rpc("my_published_plan_paces")
+    ]);
 
     if (error) throw error;
-    const { data: groupPaces, error: paceError } = await db.rpc("my_published_plan_paces");
     if (paceError) throw paceError;
     return { ...data, ...groupPaces };
   },
