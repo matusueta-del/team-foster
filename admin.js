@@ -131,8 +131,8 @@ function adminPlansScreen(plans, members) {
           <p><label>Texto del plan<textarea rows="8" data-plan-import-text placeholder="Semana del…"></textarea></label></p>
           <button type="button" class="link" data-parse-plan>Revisar texto</button>
           <p class="muted" role="status" data-import-status></p>
-          <div data-import-assignments></div>
         </details>
+        <div data-import-assignments aria-label="Asignaciones de integrantes"></div>
         <div data-plan-import-confirm>
           <button class="primary" type="submit" value="publish">Confirmar y publicar plan</button>
           <p role="status" class="muted" data-plan-save-status></p>
