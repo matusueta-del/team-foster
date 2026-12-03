@@ -92,10 +92,12 @@ function importPlanText(text, expectedStart, expectedGroup, selectedDuration = 1
   });
   if (groups.some(group => group !== expectedGroup)) throw new Error("El grupo del texto no coincide con el grupo abierto.");
 
+  const roster = importedPlanRoster(dateLines);
+
   if (ranges.length === 2) {
     const first = parsePlanDays(dateLines.slice(0, headers[1].index), 7, 0);
     const second = parsePlanDays(dateLines.slice(headers[1].index), 7, 1);
-    return { duration: 14, days: [...first.days, ...second.days],
+    return { duration: 14, roster, days: [...first.days, ...second.days],
       assignments: [...first.assignments, ...second.assignments],
       groupPaces: mergeImportedGroupPaces(first.groupPaces, second.groupPaces) };
   }
@@ -105,7 +107,24 @@ function importPlanText(text, expectedStart, expectedGroup, selectedDuration = 1
   if (duration === 7 && mentionsSecondWeek) {
     throw new Error("El encabezado abarca una semana, pero el texto incluye Semana 2. Revisá las fechas.");
   }
-  return { duration, ...parsePlanDays(dateLines, duration) };
+  return { duration, roster, ...parsePlanDays(dateLines, duration) };
+}
+
+function importedPlanRoster(lines) {
+  const aliases = new Map();
+  let inGroupHeader = false;
+  for (const line of lines) {
+    if (importedDayPrefix.test(line) || /^ritmos aerobicos\b/.test(normalizePlanLabel(line))) break;
+    if (/^grupo\s+(?:iniciacion|[1-6])\b/.test(normalizePlanLabel(line))) {
+      inGroupHeader = true;
+      continue;
+    }
+    if (!inGroupHeader || !line.includes("/")) continue;
+    const entries = line.split("/").map(alias => alias.trim());
+    if (!entries.every(alias => /^[\p{L}][\p{L} .’'-]*$/u.test(alias))) continue;
+    for (const alias of entries) aliases.set(normalizePlanLabel(alias), alias);
+  }
+  return [...aliases.values()];
 }
 
 function mergeImportedGroupPaces(first, second) {
@@ -259,19 +278,28 @@ function previewPlanImport(form) {
   }
   const people = [...form.querySelectorAll("[data-plan-member]")];
   assignments.replaceChildren();
-  parsed.assignments.forEach(({ alias, paces }) => {
+  const individualAliases = new Set(parsed.assignments.map(({ alias }) => normalizePlanLabel(alias)));
+  const review = [
+    ...parsed.assignments,
+    ...parsed.roster.filter(alias => !individualAliases.has(normalizePlanLabel(alias))).map(alias => ({ alias }))
+  ];
+  if (!review.length) people.forEach(person => review.push({
+    alias: person.dataset.alias || person.dataset.name,
+    memberId: person.dataset.planMember
+  }));
+  review.forEach(({ alias, paces, memberId }) => {
     const normalizedAlias = normalizePlanLabel(alias);
     const matches = people.filter(person =>
       person.dataset.alias && normalizePlanLabel(person.dataset.alias) === normalizedAlias);
     const label = document.createElement("label");
     label.className = "plan-import-alias";
-    label.textContent = `${alias} · ${paces.ccs} / ${paces.ccm} / ${paces.ccr}`;
+    label.textContent = paces ? `${alias} · ${paces.ccs} / ${paces.ccm} / ${paces.ccr}` : alias;
     const select = document.createElement("select");
-    select.dataset.importPaces = JSON.stringify(paces);
+    if (paces) select.dataset.importPaces = JSON.stringify(paces);
     select.add(new Option("Elegir atleta", ""));
     people.forEach(person => select.add(new Option(person.dataset.name, person.dataset.planMember)));
     select.add(new Option("Omitir en este plan", "__ignore"));
-    select.value = matches.length === 1 ? matches[0].dataset.planMember : "__ignore";
+    select.value = memberId ?? (matches.length === 1 ? matches[0].dataset.planMember : "__ignore");
     label.appendChild(select);
     assignments.appendChild(label);
   });
@@ -279,5 +307,5 @@ function previewPlanImport(form) {
   status.textContent = `${parsed.days.length} días preparados.` +
     (parsed.groupPaces ? " Se cargaron los ritmos comunes del grupo." : "") +
     (needsDistance ? ` Revisá ${needsDistance === 1 ? "el día sin distancia calculada" : "los " + needsDistance + " días sin distancia calculada"}.` : "") +
-    (parsed.assignments.length ? " Revisá las asignaciones de alias antes de publicar." : "");
+    (review.length ? " Revisá los integrantes y sus asignaciones antes de publicar." : " Este grupo no tiene integrantes activos.");
 }

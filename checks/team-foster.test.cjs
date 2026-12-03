@@ -109,3 +109,15 @@ test("el importador asigna el título según los ritmos, el día y las opciones"
   assert.equal(titles, "Variaciones continuas de ritmo|Entrenamiento suave|Series|Entrenamiento suave|Entrenamiento o Carrera|Descanso|Fondo con variaciones de ritmo");
   assert.equal(vm.runInContext('parsePlanDays(["Sábado", "12 kms CCS"], 7).days[0].title', context), "Fondo");
 });
+
+test("el importador conserva la nómina del grupo aunque los ritmos sean comunes", () => {
+  const context = vm.createContext({ workoutDateKey: date => date.toISOString().slice(0, 10) });
+  vm.runInContext(read("plan-import.js"), context);
+  const result = vm.runInContext(`importPlanText([
+    "Semana del 30/11 al 6/12", "GRUPO 2 (3)", "Pato/Mati/Álvaro", "Activos 3",
+    "Lunes", "8 kms CCS", "Ritmos aeróbicos", "CCS/CCM/CCR", "4:50 / 4:30 / 4:20"
+  ].join("\\n"), "2026-11-30", 2, 7)`, context);
+  assert.equal(result.roster.join("|"), "Pato|Mati|Álvaro");
+  assert.equal(result.groupPaces.ccs, "4:50");
+  assert.equal(result.assignments.length, 0);
+});
