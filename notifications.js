@@ -45,10 +45,10 @@ async function updateDevicePushButton() {
 
 let changingDevicePush = false;
 
-async function toggleDevicePush(event) {
+async function toggleDevicePush(event, { activateOnly = false } = {}) {
   if (changingDevicePush) return;
   const button = event.currentTarget;
-  const status = $("devicePushStatus");
+  const status = $(activateOnly ? "pushReminderStatus" : "devicePushStatus");
   const announce = message => {
     if (status?.isConnected) status.textContent = message;
     if (button.id === "headerPush") window.alert(message);
@@ -61,10 +61,14 @@ async function toggleDevicePush(event) {
   button.disabled = true;
   try {
     const existing = Notification.permission === "granted" ? await getDeviceSubscription() : null;
+    if (activateOnly && existing) {
+      announce("Los avisos ya están activos en este dispositivo.");
+      return;
+    }
     const question = existing
       ? "¿Querés desactivar las notificaciones de Team Foster en este dispositivo?"
       : "¿Querés recibir notificaciones de Team Foster en este dispositivo?";
-    if (!window.confirm(question)) return;
+    if (!activateOnly && !window.confirm(question)) return;
     const permission = Notification.permission === "default"
       ? await Notification.requestPermission() : Notification.permission;
     if (existing) {

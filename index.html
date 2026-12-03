@@ -352,7 +352,7 @@ function go(nextPage) {
 <script src="progress.js?v=20261202-views"></script>
 <script src="admin.js?v=20261202-cutoff"></script>
 <script src="plan-import.js?v=8"></script>
-<script src="notifications.js?v=20261202-activity"></script>
+<script src="notifications.js?v=20261202-daily"></script>
 <script src="screen-lock.js?v=1"></script>
 
 <script src="signature.js?v=3"></script>
@@ -783,7 +783,7 @@ async function loadProfile() {
   }
   renderHeader();
   await render();
-  maybeShowSetup();
+  offerSetupReminders();
   recordInstalledApp();
 }
 
@@ -794,7 +794,7 @@ function showSetup() {
   return true;
 }
 
-async function maybeShowSetup() {
+function maybeShowSetup() {
   const profile = currentProfile;
   if (!profile || document.hidden || document.querySelector("dialog[open]")) return;
   const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
@@ -804,17 +804,63 @@ async function maybeShowSetup() {
     const key = "team-foster-setup-reminder:" + profile.id;
     const now = Date.now();
     if (now - Number(localStorage.getItem(key)) < 7 * 86400000) return;
-    const hasPush = Boolean(await getDeviceSubscription().catch(() => null));
     const canUseLock = Boolean(window.PublicKeyCredential) && !screenLock.enabled();
-    if (profile !== currentProfile || document.hidden) return;
-    if ((mobile && !installed) || canUseLock || (localPushSupported() && !hasPush)) {
+    if ((mobile && !installed) || canUseLock) {
       if (showSetup()) localStorage.setItem(key, String(now));
     }
   } catch {}
 }
 
-$("screenLock").addEventListener("close", maybeShowSetup);
-document.addEventListener("visibilitychange", maybeShowSetup);
+const lastPushReminder = new Map();
+let checkingPushReminder = false;
+
+async function maybeShowPushReminder() {
+  const profile = currentProfile;
+  const dialog = $("pushReminder");
+  if (!profile || !dialog || checkingPushReminder || changingDevicePush || profile.mustChangePassword ||
+      document.hidden || document.querySelector("dialog[open]")) return false;
+  const supported = localPushSupported();
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (!supported && (!ios || installed)) return false;
+
+  const key = "team-foster-push-reminder:" + profile.id;
+  const today = workoutDateKey(workoutToday());
+  let lastShown = lastPushReminder.get(key);
+  try { lastShown ??= localStorage.getItem(key); } catch {}
+  if (lastShown === today) return false;
+
+  checkingPushReminder = true;
+  try {
+    const active = supported && Notification.permission === "granted" && Boolean(await getDeviceSubscription());
+    if (active || currentProfile !== profile || changingDevicePush || document.hidden ||
+        document.querySelector("dialog[open]")) return false;
+    const denied = supported && Notification.permission === "denied";
+    $("activatePushReminder").hidden = !supported || denied;
+    $("pushReminderStatus").textContent = "";
+    $("pushReminderText").textContent = !supported
+      ? "En iPhone, agregá Team Foster a Inicio y abrila desde su ícono para poder activar los avisos."
+      : denied
+        ? "Los avisos están bloqueados. Permitilos en los ajustes de notificaciones del dispositivo o del navegador y volvé a Team Foster."
+        : "Activá los avisos en este dispositivo para enterarte cuando publiquen o actualicen tu plan.";
+    dialog.showModal();
+    lastPushReminder.set(key, today);
+    try { localStorage.setItem(key, today); } catch {}
+    return true;
+  } catch {
+    return false;
+  } finally {
+    checkingPushReminder = false;
+  }
+}
+
+async function offerSetupReminders() {
+  if (!await maybeShowPushReminder()) maybeShowSetup();
+}
+
+$("screenLock").addEventListener("close", offerSetupReminders);
+document.addEventListener("visibilitychange", offerSetupReminders);
 document.addEventListener("click", async event => {
   const step = event.target.closest("[data-setup-option]");
   if (!step || !currentProfile) return;
@@ -1963,6 +2009,13 @@ $("widgetGuide").addEventListener("click", event => {
 });
 </script>
 
+<dialog id="pushReminder" class="install-dialog" aria-labelledby="pushReminderTitle">
+  <h2 id="pushReminderTitle">Activá las notificaciones</h2>
+  <p id="pushReminderText"></p>
+  <button type="button" class="primary" id="activatePushReminder">Activar avisos</button>
+  <p id="pushReminderStatus" class="muted" role="status"></p>
+  <form method="dialog"><button type="submit" class="link">Ahora no</button></form>
+</dialog>
 <dialog id="setupGuide" class="install-dialog" aria-labelledby="setupGuideTitle">
   <h2 id="setupGuideTitle">Configurá Team Foster</h2>
   <details class="widget-platform">
@@ -1992,6 +2045,9 @@ $("widgetGuide").addEventListener("click", event => {
   <form method="dialog"><button type="submit" class="link">Ahora no</button></form>
 </dialog>
 <script src="install.js?v=2"></script>
-<script>$("installApp").addEventListener("close", maybeShowSetup);</script>
+<script>
+$("installApp").addEventListener("close", offerSetupReminders);
+$("activatePushReminder").addEventListener("click", event => toggleDevicePush(event, { activateOnly: true }));
+</script>
 </body>
 </html>
