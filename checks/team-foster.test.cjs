@@ -143,3 +143,46 @@ test("el descanso de domingo queda separado de los ritmos comunes del Grupo 4", 
   assert.equal(labeled.days[0].is_rest, true);
   assert.equal(labeled.groupPaces.ccm, "5:10");
 });
+
+test("los formatos reales de Pato separan el descanso de los ritmos comunes o individuales", () => {
+  const context = vm.createContext({ workoutDateKey: date => date.toISOString().slice(0, 10) });
+  vm.runInContext(read("plan-import.js"), context);
+  const group3 = vm.runInContext(`importPlanText([
+    "Semana del 30/11 al 6/12", "GRUPO 3 (12)",
+    "Vale/Juli/Dalma/Mauro/Gonza D/Lucas/Gonza C/Berni/Facu/Juani/Mati B/Valen", "PLAN GENERAL. SEMANA 49",
+    "Lunes", "Semana 1", "4 kms CCS + 4 kms CCM + 2 kms CCR",
+    "Martes", "Semana 1", "8 kms CCS",
+    "Miércoles", "Semana 1", "4 kms EC", "10 x 150 progresivos x 150 regenerativos", "2 kms reg",
+    "Jueves", "Semana 1", "Descanso", "Viernes", "Semana 1", "6 kms reg",
+    "Sábado", "Semana 1", "12 kms CCS o 5000 pista AAP", "Domingo", "Semana 1", "Descanso",
+    "Ritmos", "CCS ritmo fondo suave", "CCM ritmo -20 CCS", "CCR ritmo -10 CCM", "CCRR ritmo -5 CCR",
+    "Ejemplo", "CCS 5:10", "CCM 4:50", "CCR 4:40", "CCRR 4:35"
+  ].join("\\n"), "2026-11-30", 3, 7)`, context);
+  assert.equal(group3.days.length, 7);
+  assert.equal(group3.days[6].title, "Descanso");
+  assert.equal(group3.days[6].description, null);
+  assert.equal(group3.groupPaces.ccs, "5:10");
+  assert.equal(group3.groupPaces.ccm, "4:50");
+  assert.equal(group3.groupPaces.ccr, "4:40");
+  assert.equal(group3.assignments.length, 0);
+
+  const group2 = vm.runInContext(`importPlanText([
+    "Semana del 30/11 al 6/12", "GRUPO 2 (11)",
+    "Pato/Mati/Bebe/Sonia/Jose/Giuli/Carlos/Ima/Alvaro/Fer/Guille", "PLAN GENERAL. SEMANA 49", "Activos 11",
+    "Lunes", "Semana 1", "4 kms CCS + 6 kms CCM + 2 kms CCR",
+    "Martes", "Semana 1", "8 kms CCS",
+    "Miércoles", "Semana 1", "4 kms EC", "10 x 200 progresivos x 200 regenerativos", "2 kms reg",
+    "Jueves", "Semana 1", "Descanso", "Viernes", "Semana 1", "6 kms reg",
+    "Sábado", "Semana 1", "12 kms CCS  o 5000 pista AAP", "Domingo", "Semana 1", "Descanso",
+    "Ritmos Aeróbicos", "CCS/CCM/CCR", "Fede/Mati 4:30 / 4:10 / 4:00",
+    "Guille/Jose/Ima 4:40 / 4:20 / 4:10", "Bebe 4:45 / 4:25 / 4:15",
+    "Álvaro/Carlos/Giuli/Pato 4:50 / 4:30 / 4:20", "Sonia D 4:55 / 4:35 / 4:25"
+  ].join("\\n"), "2026-11-30", 2, 7)`, context);
+  assert.equal(group2.days[6].title, "Descanso");
+  assert.equal(group2.days[2].planned_km, 10);
+  assert.equal(group2.groupPaces, undefined);
+  const imanol = group2.assignments.find(row => row.alias === "Ima");
+  assert.equal(imanol.paces.ccs, "4:40");
+  assert.equal(imanol.paces.ccm, "4:20");
+  assert.equal(imanol.paces.ccr, "4:10");
+});
