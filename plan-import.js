@@ -153,28 +153,44 @@ function importedWorkoutTitle(parts, weekday, isRest) {
   return paces.size ? "Carrera continua" : "Entrenamiento";
 }
 
+const aerobicPaceHeading = /\britmos?\s+(?:aerobicos?|del grupo|comunes?)\b/;
+
 function parsePlanDays(dateLines, duration, weekOffset = 0) {
   // A second explicit day/week marker also starts a block when pasted on the same line.
   const lines = dateLines.flatMap(line => line
     .replace(/\s+(?=(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s*[:–—-]\s*|\s+)semana\s*[12]\b)/giu, "\n")
-    .split("\n"));
+    .replace(/\s+(?=ritmos?\s+(?:aer[oó]bicos?|del grupo|comunes?)\b)/giu, "\n")
+    .split("\n")
+    .map(block => block.replace(/^[*•_\s]+|[*_\\\s]+$/g, "")));
   const days = new Map();
   const assignments = [];
   let groupPaces;
   let weekday = -1;
   let isAerobic = false;
+  let paceOrder = ["ccs", "ccm", "ccr"];
+  let labeledGroupPaces;
   for (const line of lines) {
     const normalized = normalizePlanLabel(line);
-    if (/^ritmos aerobicos\b/.test(normalized)) {
+    const header = normalized.match(/^(ccs|ccm|ccr)\s*[\/–—-]\s*(ccs|ccm|ccr)\s*[\/–—-]\s*(ccs|ccm|ccr)\s*[:.]?$/);
+    if (aerobicPaceHeading.test(normalized) || (header && new Set(header.slice(1)).size === 3)) {
       isAerobic = true;
+      const labels = (header ? header.slice(1) : normalized.match(/\b(?:ccs|ccm|ccr)\b/g)) ?? [];
+      if (labels.length === 3 && new Set(labels).size === 3) paceOrder = labels;
       continue;
     }
     if (isAerobic) {
-      if (/^ccs\s*\/\s*ccm\s*\/\s*ccr$/i.test(line)) continue;
+      if (!line) continue;
+      const labeled = [...normalized.matchAll(/\b(ccs|ccm|ccr)\s*[:=]?\s*(\d{1,2}:[0-5]\d)(?:\s*(?:min\s*\/\s*km|\/km))?/g)];
+      if (labeled.length && !normalized.replace(/\b(?:ccs|ccm|ccr)\s*[:=]?\s*\d{1,2}:[0-5]\d(?:\s*(?:min\s*\/\s*km|\/km))?/g, "").replace(/[\s/,;–—-]/g, "")) {
+        labeledGroupPaces ??= {};
+        for (const [, key, value] of labeled) labeledGroupPaces[key] = value;
+        continue;
+      }
       const match = line.match(/^(?:(.+?)\s+)?(\d{1,2}:[0-5]\d)\s*\/\s*(\d{1,2}:[0-5]\d)\s*\/\s*(\d{1,2}:[0-5]\d)\s*$/);
       if (!match) throw new Error("No se pudo leer esta fila de ritmos: " + line);
-      const [, aliases, ccs, ccm, ccr] = match;
-      const paces = { ccs, ccm, ccr };
+      const [, aliases, ...values] = match;
+      const indexed = Object.fromEntries(paceOrder.map((key, index) => [key, values[index]]));
+      const paces = { ccs: indexed.ccs, ccm: indexed.ccm, ccr: indexed.ccr };
       if (aliases) {
         aliases.split("/").map(alias => alias.trim()).filter(Boolean).forEach(alias =>
           assignments.push({ alias, paces }));
@@ -235,7 +251,7 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
       }
     }
     for (const [week, { parts, notes }] of sessions) {
-      const isRest = parts.every(line => /^descanso[.!]?$/i.test(line));
+      const isRest = parts.every(line => /^(?:dia de )?descanso[.!;:]?$/.test(normalizePlanLabel(line.replace(/^[*_]+|[*_]+$/g, ""))));
       const title = importedWorkoutTitle(parts, importedPlanWeekdays[index], isRest);
       result.push({ day_index: index + (week + weekOffset) * 7, title, is_rest: isRest,
         description: isRest ? null : [...parts, ...notes].join("\n"),
@@ -243,6 +259,11 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
     }
   }
 
+  if (labeledGroupPaces) {
+    if (Object.keys(labeledGroupPaces).length !== 3) throw new Error("Completá CCS, CCM y CCR en los ritmos del grupo.");
+    const { ccs, ccm, ccr } = labeledGroupPaces;
+    groupPaces = mergeImportedGroupPaces(groupPaces, { ccs, ccm, ccr });
+  }
   if (!result.length) throw new Error("No encontré días y entrenamientos en el texto.");
   return { days: result.sort((a, b) => a.day_index - b.day_index), assignments, groupPaces };
 }

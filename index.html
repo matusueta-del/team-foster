@@ -208,6 +208,8 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .install-dialog{width:min(340px,calc(100% - 36px));box-sizing:border-box;max-height:calc(100% - 36px);padding:20px;background:var(--surface);color:var(--ink);border:1px solid var(--track);border-radius:18px}
 .install-dialog::backdrop{background:var(--overlay)}
 .install-dialog h2{margin-top:0}
+.push-reminder-heading h2{margin:0}
+.push-reminder-heading button.link{margin:0;min-width:44px;min-height:44px;font-size:24px}
 .install-dialog p{line-height:1.45}
 .install-dialog .link{display:block;margin:9px auto 0}
 #screenLock{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--canvas);color:var(--ink)}
@@ -351,8 +353,8 @@ function go(nextPage) {
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
 <script src="admin.js?v=20261202-asignaciones"></script>
-<script src="plan-import.js?v=10"></script>
-<script src="notifications.js?v=20261202-daily"></script>
+<script src="plan-import.js?v=11"></script>
+<script src="notifications.js?v=20261202-daily-close"></script>
 <script src="screen-lock.js?v=1"></script>
 
 <script src="signature.js?v=3"></script>
@@ -838,6 +840,7 @@ async function maybeShowPushReminder() {
         document.querySelector("dialog[open]")) return false;
     const denied = supported && Notification.permission === "denied";
     $("activatePushReminder").hidden = !supported || denied;
+    $("pushReminderDismiss").textContent = "Ahora no";
     $("pushReminderStatus").textContent = "";
     $("pushReminderText").textContent = !supported
       ? "En iPhone, agregá Team Foster a Inicio y abrila desde su ícono para poder activar los avisos."
@@ -2010,11 +2013,14 @@ $("widgetGuide").addEventListener("click", event => {
 </script>
 
 <dialog id="pushReminder" class="install-dialog" aria-labelledby="pushReminderTitle">
-  <h2 id="pushReminderTitle">Activá las notificaciones</h2>
+  <div class="row push-reminder-heading">
+    <h2 id="pushReminderTitle">Activá las notificaciones</h2>
+    <button type="submit" form="pushReminderClose" class="link" aria-label="Cerrar aviso">×</button>
+  </div>
   <p id="pushReminderText"></p>
   <button type="button" class="primary" id="activatePushReminder">Activar avisos</button>
   <p id="pushReminderStatus" class="muted" role="status"></p>
-  <form method="dialog"><button type="submit" class="link">Ahora no</button></form>
+  <form id="pushReminderClose" method="dialog"><button type="submit" class="link" id="pushReminderDismiss">Ahora no</button></form>
 </dialog>
 <dialog id="setupGuide" class="install-dialog" aria-labelledby="setupGuideTitle">
   <h2 id="setupGuideTitle">Configurá Team Foster</h2>

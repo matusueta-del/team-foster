@@ -53,6 +53,11 @@ async function toggleDevicePush(event, { activateOnly = false } = {}) {
     if (status?.isConnected) status.textContent = message;
     if (button.id === "headerPush") window.alert(message);
   };
+  const markReminderActivated = () => {
+    if (!activateOnly) return;
+    button.hidden = true;
+    $("pushReminderDismiss").textContent = "Cerrar";
+  };
   if (!localPushSupported()) {
     announce("Si usás iPhone, agregá Team Foster a la pantalla de inicio y abrila desde ahí.");
     return;
@@ -62,6 +67,7 @@ async function toggleDevicePush(event, { activateOnly = false } = {}) {
   try {
     const existing = Notification.permission === "granted" ? await getDeviceSubscription() : null;
     if (activateOnly && existing) {
+      markReminderActivated();
       announce("Los avisos ya están activos en este dispositivo.");
       return;
     }
@@ -96,6 +102,7 @@ async function toggleDevicePush(event, { activateOnly = false } = {}) {
       throw error;
     }
     TF.recordActivity("push_on").catch(() => {});
+    markReminderActivated();
     announce("Avisos activados en este dispositivo.");
   } catch (error) {
     announce(error.name === "NotAllowedError"
