@@ -313,7 +313,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .plan-agenda-session{padding:0 0 12px 8px;border-left:2px solid var(--accent-border)}
 .plan-session-blocks{margin:10px 0 0;padding:0;list-style:none}
 .plan-session-blocks li{padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="signature.css?v=4"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
+</style><link rel="stylesheet" href="signature.css?v=5"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <div class="screen-lock-layout">
     <div id="screenLockBrand" class="screen-lock-brand" aria-hidden="true"></div>
@@ -357,7 +357,7 @@ function go(nextPage) {
 <script src="notifications.js?v=20261202-daily-close"></script>
 <script src="screen-lock.js?v=2"></script>
 
-<script src="signature.js?v=3"></script>
+<script src="signature.js?v=4"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -592,7 +592,7 @@ function profileScreen(profile) {
         </details>`).join("")}
       <details id="profileHelp">
         <summary>${profileIcon("help-chat")}<span>Ayuda</span>${profileIcon("chevron-right", "profile-arrow")}</summary>
-        <div>${fosterSignature("help-signature", supportWhatsApp)}</div>
+        <div>${fosterSignature(supportWhatsApp)}</div>
       </details>
     </article>
     <button type="button" class="link" data-install-app>Agregar a la pantalla de inicio</button>
@@ -670,7 +670,7 @@ function showLogin(message = "") {
 
     <button type="button" class="link" data-install-app>Instalar Team Foster</button>
     <p class="demo login-team">TEAM FOSTER · RUNNING TEAM</p>
-    <div class="ms-signature-login">${fosterSignature("login-signature", supportWhatsApp)}</div>
+    <div class="ms-signature-login">${fosterSignature(supportWhatsApp)}</div>
     </div>
   `;
 
@@ -1025,7 +1025,7 @@ const activityLabels = {
   opened_dues: "Abrió Cuotas", opened_profile: "Abrió Perfil", opened_athletes: "Abrió Atletas",
   opened_admin_plans: "Abrió Planes de administración", opened_admin_dues: "Abrió Cuotas de administración",
   opened_admin_home: "Abrió Inicio de administración", widget_exported: "Exportó el plan para el widget",
-  help_opened: "Abrió Ayuda", signature_revealed: "Reveló la firma en Ayuda",
+  help_opened: "Abrió Ayuda", signature_revealed: "Mostró la firma en Ayuda",
   help_whatsapp_opened: "Tocó el acceso a WhatsApp en Ayuda",
   widget_guide_opened: "Abrió la guía del widget", setup_guide_opened: "Abrió la guía de configuración"
 };
@@ -1361,7 +1361,9 @@ render = async function() {
   }
   if ($("profilePersonalForm")) bindProfileDetails(p);
   $("profileHelp")?.addEventListener("toggle", event => {
-    if (event.currentTarget.open) logActivity("help_opened");
+    if (!event.currentTarget.open) return;
+    logActivity("help_opened");
+    logActivity("signature_revealed");
   });
   $("adminReportPeriod")?.addEventListener("change", event => {
     adminReportPeriod = event.currentTarget.value;
@@ -1419,9 +1421,6 @@ $("app").addEventListener("submit", async event => {
   }
 });
 $("app").addEventListener("submit", submitWorkout);
-$("app").addEventListener("signaturerevealed", event => {
-  if (currentProfile && event.detail === "help-signature-after") logActivity("signature_revealed");
-});
 $("app").addEventListener("click", async event => {
   if (currentProfile && event.target.closest("#profileHelp .ms-wordmark")) logActivity("help_whatsapp_opened");
   const themeSwitch = event.target.closest("[data-theme-switch]");
