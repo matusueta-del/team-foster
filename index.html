@@ -37,7 +37,8 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
 .profile-menu details+details{border-top:1px solid var(--border)}
 .profile-menu summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
-.profile-menu summary{min-height:47px;cursor:pointer;list-style:none}
+.profile-menu summary,.profile-dues-link{min-height:47px;cursor:pointer;list-style:none}
+.profile-dues-link{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;color:inherit;padding:0;border-bottom:1px solid var(--border);font:inherit;cursor:pointer}
 .profile-menu summary::-webkit-details-marker{display:none}
 .profile-menu summary .profile-arrow{margin-left:auto;color:var(--secondary);width:16px;height:16px}
 .profile-menu details[open] summary .profile-arrow{transform:rotate(90deg)}
@@ -359,6 +360,7 @@ function go(nextPage) {
 
 <script src="signature.js?v=4"></script>
 <script src="daily-refresh.js?v=1"></script>
+<script src="running-calculator.js?v=1"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -408,6 +410,7 @@ const profileIcons = {
   "user-plus": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m3-3h-6"/>',
   "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
   "settings": `<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />`,
+  "calculator": `<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14v4M8 18h.01M12 18h.01"/>`,
   "timer": `<line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" />`,
   "user-round": `<circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" />`,
   "bell": `<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />`,
@@ -584,6 +587,10 @@ function profileScreen(profile) {
       <p class="muted profile-coach">Entrenador: Patricio Foster</p>
     </section>
     <article id="profileMenu" class="profile-menu" aria-label="Menú de perfil">
+      <button type="button" class="profile-dues-link" onclick="go(3)">
+        <svg class="profile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${icons[3]}</svg>
+        <span>Cuotas</span>${profileIcon("chevron-right", "profile-arrow")}
+      </button>
       ${menu.map(([label, icon, content]) => `
         <details id="profile-option-${icon}">
           <summary>
@@ -895,7 +902,7 @@ function restoreRefreshView(token) {
   if (view?.token !== token || view.account !== currentProfile.id) return;
   const canRestore = view.mode === "developer" ? isDeveloper(currentProfile) && [4, 9].includes(view.page) :
     view.mode === "admin" ? isAdmin(currentProfile) && [4, 5, 6, 7, 8].includes(view.page) :
-    [0, 1, 2, 3, 4].includes(view.page);
+    [0, 1, 2, 3, 4, 10].includes(view.page);
   if (!canRestore) return;
 
   page = view.page;
@@ -1212,7 +1219,7 @@ render = async function() {
   originalNav.hidden = developerMode;
   const entries = adminMode
     ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [6, "Cuotas", icons[3]]]
-    : names.map((name, index) => [index, name, icons[index]]);
+    : names.map((name, index) => index === 3 ? [10, "Calculadora", profileIcons.calculator] : [index, name, icons[index]]);
   originalNav.setAttribute("aria-label", adminMode ? "Menú administrador" : "Menú atleta");
   originalNav.innerHTML = entries.map(([target, name, icon]) => `
     <button type="button" class="${selectedPage === target ? "on" : ""}"
@@ -1276,8 +1283,11 @@ render = async function() {
     }
 
     if (selectedPage === 3) {
-      html = duesAreOpen(workoutDateKey(workoutToday())) ? athleteDuesScreen(await TF.payments(p.id)) : duesLaunchNotice();
+      html = '<button type="button" class="link" onclick="go(4)">‹ Volver a Perfil</button>' +
+        (duesAreOpen(workoutDateKey(workoutToday())) ? athleteDuesScreen(await TF.payments(p.id)) : duesLaunchNotice());
     }
+
+    if (selectedPage === 10) html = runningCalculatorScreen();
 
     if (selectedPage === 4) {
       html = profileScreen(p);
@@ -1353,6 +1363,8 @@ render = async function() {
   $("app").classList.toggle("plan-today", compactPlan);
   $("app").innerHTML = html + (compactPlan || selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
     '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>');
+
+  if ($("runningCalculator")) bindRunningCalculator($("runningCalculator"));
 
   const reportCount = document.querySelector("[data-dues-report-count]");
   if (reportCount) {
