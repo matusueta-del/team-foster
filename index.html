@@ -1056,7 +1056,7 @@ const activityOlderOption = "__older_activity_users__";
 let activityView;
 
 function activityUserOptions(state) {
-  const names = [...new Set(state.rows.map(row => row.actor).filter(Boolean))]
+  const names = [...new Set(state.rows.map(row => row.actor).filter(name => name && name !== state.ownName))]
     .sort((a, b) => a.localeCompare(b, "es-AR"));
   return '<option value="">Todos los usuarios</option>' +
     names.map(name => `<option value="${safe(name)}">${safe(name)}</option>`).join("") +
@@ -1065,19 +1065,19 @@ function activityUserOptions(state) {
 
 function developerActivityFeed(state) {
   if (state.failed) return '<p>No se pudo cargar el historial. Tocá Actualizar para reintentar.</p>';
-  const rows = state.actor ? state.rows.filter(row => row.actor === state.actor) : state.rows;
+  const rows = state.rows.filter(row => row.actor !== state.ownName && (!state.actor || row.actor === state.actor));
   return (rows.length
     ? `<ol class="developer-activity-list">${activityRows(rows)}</ol>`
     : '<p>No hay actividad para mostrar.</p>') +
     (state.more ? '<button type="button" class="link" id="developerActivityMore">Ver más</button>' : "");
 }
 
-function developerScreen(rows) {
-  const state = { rows: rows ?? [], actor: "", more: rows?.length === 75, failed: rows == null };
-  return { state, html: `<h1>Actividad de usuarios</h1>
+function developerScreen(rows, ownName) {
+  const state = { rows: rows ?? [], actor: "", ownName, more: rows?.length === 75, failed: rows == null };
+  return { state, html: `<h1>Perfil desarrollador</h1>
     <article class="developer-activity-card">
       <div class="row">
-        <h2>Registros</h2>
+        <h2>Log</h2>
         <div class="activity-controls">
           <select id="developerActivityUser" aria-label="Filtrar actividad por usuario">${activityUserOptions(state)}</select>
           <button type="button" class="link" id="refreshDeveloperActivity">Actualizar</button>
@@ -1277,7 +1277,7 @@ render = async function() {
         go(0);
         return;
       }
-      ({ html, state: nextActivityView } = developerScreen(await TF.developerActivity().catch(() => null)));
+      ({ html, state: nextActivityView } = developerScreen(await TF.developerActivity().catch(() => null), p.full_name));
     }
 
     if (selectedPage >= 5 && selectedPage <= 8 && (!adminMode || !isAdmin(p))) {
