@@ -76,3 +76,20 @@ test("una fila sin nombres carga los ritmos comunes y las filas con alias siguen
   assert.equal(result.assignments[1].alias, "Pato");
   assert.equal(result.assignments[1].paces.ccs, "4:30");
 });
+
+test("Editar atleta conserva el último valor publicado de cada ritmo", () => {
+  const context = vm.createContext({
+    athlete: { id: "lucas", group_number: 2, paces: [{ ccr: "4:15" }] },
+    plans: [
+      { group_number: 2, starts_on: "2026-11-30", published_at: "2026-11-30", published_paces: { ccm: "4:30" } },
+      { group_number: 2, starts_on: "2026-11-23", published_at: "2026-11-23",
+        published_paces: { ccs: "5:00" }, published_athlete_paces: { lucas: { ccs: "4:55" } } },
+      { group_number: 2, starts_on: "2026-12-07", published_at: "2026-12-01", published_paces: { ccs: "4:00" } }
+    ]
+  });
+  vm.runInContext(read("athletes.js"), context);
+  const result = vm.runInContext('athleteReferencePaces(athlete, plans, "2026-12-02")', context);
+  assert.equal(result.ccs, "4:55");
+  assert.equal(result.ccm, "4:30");
+  assert.equal(result.ccr, "4:15");
+});

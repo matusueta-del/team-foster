@@ -5,6 +5,16 @@ function canEditPatricioPlan(athlete) {
     athlete.active && athlete.full_name === "Patricio Foster";
 }
 
+function athleteReferencePaces(athlete, plans, today) {
+  const baseline = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
+  const published = plans.filter(plan => plan.group_number === athlete.group_number &&
+    plan.published_at && plan.starts_on <= today)
+    .sort((left, right) => left.starts_on.localeCompare(right.starts_on));
+  return published.reduce((paces, plan) => ({
+    ...paces, ...plan.published_paces, ...plan.published_athlete_paces?.[athlete.id]
+  }), { ...baseline });
+}
+
 function athletePanel(athletes, plans, escapeHtml) {
   const back = '<button type="button" class="link" data-athlete-admin="list">‹ Volver a Atletas</button>';
   if (athleteAdminPage === "invite") return `${back}
@@ -31,11 +41,7 @@ function athletePanel(athletes, plans, escapeHtml) {
 
   const athlete = athletes.find(item => item.id === athleteAdminPage);
   if (athlete) {
-    const today = workoutDateKey(workoutToday());
-    const published = plans.find(plan => plan.group_number === athlete.group_number &&
-      plan.published_at && plan.starts_on <= today);
-    const previous = Array.isArray(athlete.paces) ? athlete.paces[0] : athlete.paces;
-    const paces = { ...previous, ...published?.published_paces, ...published?.published_athlete_paces?.[athlete.id] };
+    const paces = athleteReferencePaces(athlete, plans, workoutDateKey(workoutToday()));
     if (athlete.selfAdmin) return `${back}<h1>${escapeHtml(athlete.full_name)}</h1>
       <p class="muted">Tu cuenta · Administrador y atleta</p>
       <article><h2>Mis datos del plan</h2>${ownPlanDetailsForm(athlete)}</article>
