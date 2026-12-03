@@ -114,7 +114,7 @@ function importedPlanRoster(lines) {
   const aliases = new Map();
   let inGroupHeader = false;
   for (const line of lines) {
-    if (importedDayPrefix.test(line) || /^ritmos aerobicos\b/.test(normalizePlanLabel(line))) break;
+    if (importedDayPrefix.test(line) || aerobicPaceHeading.test(normalizePlanLabel(line))) break;
     if (/^grupo\s+(?:iniciacion|[1-6])\b/.test(normalizePlanLabel(line))) {
       inGroupHeader = true;
       continue;
@@ -153,13 +153,13 @@ function importedWorkoutTitle(parts, weekday, isRest) {
   return paces.size ? "Carrera continua" : "Entrenamiento";
 }
 
-const aerobicPaceHeading = /\britmos?\s+(?:aerobicos?|del grupo|comunes?)\b/;
+const aerobicPaceHeading = /^ritmos?(?:\s+(?:aerobicos?|del grupo|comunes?)\b|\s*[:.]?$)/;
 
 function parsePlanDays(dateLines, duration, weekOffset = 0) {
   // A second explicit day/week marker also starts a block when pasted on the same line.
   const lines = dateLines.flatMap(line => line
     .replace(/\s+(?=(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s*[:–—-]\s*|\s+)semana\s*[12]\b)/giu, "\n")
-    .replace(/\s+(?=ritmos?\s+(?:aer[oó]bicos?|del grupo|comunes?)\b)/giu, "\n")
+    .replace(/\s+(?=ritmos?(?:\s+(?:aer[oó]bicos?|del grupo|comunes?)\b|\s*[:.]?$))/giu, "\n")
     .split("\n")
     .map(block => block.replace(/^[*•_\s]+|[*_\\\s]+$/g, "")));
   const days = new Map();
@@ -179,7 +179,9 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
       continue;
     }
     if (isAerobic) {
-      if (!line) continue;
+      if (!line || /^ejemplos?\s*[:.]?$/.test(normalized) ||
+          /^(?:ccs|ccm|ccr|ccrr)\s+ritmo\b/.test(normalized) ||
+          /^ccrr\s*[:=]?\s*\d{1,2}:[0-5]\d(?:\s*(?:min\s*\/\s*km|\/km))?[.]?$/.test(normalized)) continue;
       const labeled = [...normalized.matchAll(/\b(ccs|ccm|ccr)\s*[:=]?\s*(\d{1,2}:[0-5]\d)(?:\s*(?:min\s*\/\s*km|\/km))?/g)];
       if (labeled.length && !normalized.replace(/\b(?:ccs|ccm|ccr)\s*[:=]?\s*\d{1,2}:[0-5]\d(?:\s*(?:min\s*\/\s*km|\/km))?/g, "").replace(/[\s/,;–—-]/g, "")) {
         labeledGroupPaces ??= {};
