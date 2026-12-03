@@ -121,3 +121,25 @@ test("el importador conserva la nómina del grupo aunque los ritmos sean comunes
   assert.equal(result.groupPaces.ccs, "4:50");
   assert.equal(result.assignments.length, 0);
 });
+
+test("el descanso de domingo queda separado de los ritmos comunes del Grupo 4", () => {
+  const context = vm.createContext({});
+  vm.runInContext(read("plan-import.js"), context);
+  const inline = vm.runInContext(`parsePlanDays([
+    "Domingo Semana 1 **Descanso.** Ritmos del grupo",
+    "CCM / CCS / CCR", "5:10 / 5:35 / 4:55"
+  ], 7)`, context);
+  assert.equal(inline.days[0].is_rest, true);
+  assert.equal(inline.days[0].title, "Descanso");
+  assert.equal(inline.days[0].description, null);
+  assert.equal(inline.groupPaces.ccs, "5:35");
+  assert.equal(inline.groupPaces.ccm, "5:10");
+  assert.equal(inline.groupPaces.ccr, "4:55");
+
+  const labeled = vm.runInContext(`parsePlanDays([
+    "Domingo", "Semana 1", "Día de descanso", "Ritmos aeróbicos",
+    "CCS: 5:35 / CCM: 5:10 / CCR: 4:55"
+  ], 7)`, context);
+  assert.equal(labeled.days[0].is_rest, true);
+  assert.equal(labeled.groupPaces.ccm, "5:10");
+});
