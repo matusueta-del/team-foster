@@ -93,3 +93,19 @@ test("Editar atleta conserva el último valor publicado de cada ritmo", () => {
   assert.equal(result.ccm, "4:30");
   assert.equal(result.ccr, "4:15");
 });
+
+test("el importador asigna el título según los ritmos, el día y las opciones", () => {
+  const context = vm.createContext({});
+  vm.runInContext(read("plan-import.js"), context);
+  const titles = vm.runInContext(`parsePlanDays([
+    "Lunes", "Semana 1", "4 kms CCS + 6 kms CCM + 2 kms CCR",
+    "Martes", "Semana 1", "8 kms CCS",
+    "Miércoles", "Semana 1", "10 x 200 progresivos",
+    "Jueves", "Semana 1", "8 kms CCS",
+    "Sábado", "Semana 1", "12 kms CCS o 5000 pista AAP",
+    "Sábado", "Semana 2", "8 kms CCS + 2 kms CCM + 2 kms CCR",
+    "Domingo", "Semana 1", "Descanso"
+  ], 14).days.map(day => day.title).join("|")`, context);
+  assert.equal(titles, "Variaciones continuas de ritmo|Entrenamiento suave|Series|Entrenamiento suave|Entrenamiento o Carrera|Descanso|Fondo con variaciones de ritmo");
+  assert.equal(vm.runInContext('parsePlanDays(["Sábado", "12 kms CCS"], 7).days[0].title', context), "Fondo");
+});

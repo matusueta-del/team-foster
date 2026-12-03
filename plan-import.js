@@ -1,9 +1,11 @@
 const normalizePlanLabel = text => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 const importedPlanWeekdays = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
+const importedPlanAlternatives = /\b(?:o|alternativas?|opciones?)\b/;
+
 function estimatedPlanDistance(lines) {
   let text = normalizePlanLabel(lines.join(" + "));
-  if (/\b(?:o|alternativas?|opciones?)\b/.test(text)) return null;
+  if (importedPlanAlternatives.test(text)) return null;
 
   let intervalMeters = 0;
   let hasIntervals = false;
@@ -113,6 +115,25 @@ function mergeImportedGroupPaces(first, second) {
   return first ?? second;
 }
 
+function importedWorkoutTitle(parts, weekday, isRest) {
+  if (isRest) return "Descanso";
+  const workout = normalizePlanLabel(parts.join("\n"));
+  if (importedPlanAlternatives.test(workout)) return "Entrenamiento o Carrera";
+
+  const series = /\d+\s*[x×]\s*\d+/.test(workout);
+  const recovery = /\b(?:reg|regenerativ[oa])\b/.test(workout);
+  const paces = new Set(workout.match(/\b(?:ccs|ccm|ccr)\b/g));
+  const onlyEasy = paces.size === 1 && paces.has("ccs") && !series && !recovery;
+  if (paces.size === 3) {
+    return weekday === "sabado" ? "Fondo con variaciones de ritmo" : "Variaciones continuas de ritmo";
+  }
+  if (onlyEasy && weekday === "sabado") return "Fondo";
+  if (onlyEasy && (weekday === "martes" || weekday === "jueves")) return "Entrenamiento suave";
+  if (series) return "Series";
+  if (recovery) return "Regenerativo";
+  return paces.size ? "Carrera continua" : "Entrenamiento";
+}
+
 function parsePlanDays(dateLines, duration, weekOffset = 0) {
   // A second explicit day/week marker also starts a block when pasted on the same line.
   const lines = dateLines.flatMap(line => line
@@ -196,11 +217,7 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
     }
     for (const [week, { parts, notes }] of sessions) {
       const isRest = parts.every(line => /^descanso[.!]?$/i.test(line));
-      const workout = parts.join("\n");
-      const title = isRest ? "Descanso"
-        : /\d+\s*[x×]\s*\d+/.test(workout) ? "Series"
-        : /\b(?:reg|regenerativ[oa])\b/i.test(workout) ? "Regenerativo"
-        : /\b(?:CCS|CCM|CCR)\b/i.test(workout) ? "Carrera continua" : "Entrenamiento";
+      const title = importedWorkoutTitle(parts, importedPlanWeekdays[index], isRest);
       result.push({ day_index: index + (week + weekOffset) * 7, title, is_rest: isRest,
         description: isRest ? null : [...parts, ...notes].join("\n"),
         planned_km: isRest ? null : estimatedPlanDistance(parts) });
