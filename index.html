@@ -358,6 +358,7 @@ function go(nextPage) {
 <script src="screen-lock.js?v=2"></script>
 
 <script src="signature.js?v=4"></script>
+<script src="daily-refresh.js?v=1"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -914,9 +915,9 @@ function restoreRefreshView(token) {
   if (page === 8) adminReportPeriod = view.adminReportPeriod;
 }
 
-function refreshApp() {
-  if (page === 9 && developerMode) return refreshActivity();
-  if (!window.confirm("¿Querés recargar Team Foster? Vas a volver a esta misma pantalla.")) return;
+function refreshApp(automatic = false) {
+  if (!automatic && page === 9 && developerMode) return refreshActivity();
+  if (!automatic && !window.confirm("¿Querés recargar Team Foster? Vas a volver a esta misma pantalla.")) return;
   const url = new URL(location.href);
   const token = Date.now().toString();
   if (currentProfile) {
@@ -933,6 +934,13 @@ function refreshApp() {
   url.searchParams.set("_refresh", token);
   location.replace(url.href);
 }
+
+window.startDailyRefresh({
+  key: "team-foster-last-refresh-day",
+  canReload: () => Boolean(currentProfile && !currentProfile.mustChangePassword &&
+    !document.querySelector("dialog[open], #invitePasswordForm, [aria-busy=true]")),
+  reload: () => refreshApp(true)
+});
 
 async function showHeaderAvatar(profile) {
   const photo = $("headerAvatarImage");
