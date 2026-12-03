@@ -570,7 +570,7 @@ function profileScreen(profile) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </span>
       </button>
-      <input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <input id="profileAvatarFile" type="file" accept="image/*,.heic,.heif" hidden>
       <button id="profileAvatarAction" type="button" class="link profile-avatar-action">Agregar foto</button>
       <p id="profileAvatarStatus" class="muted profile-avatar-status" role="status" hidden></p>
       <h2 id="profileFullName">${safe(profile.full_name || "Nombre sin registrar")}</h2>
@@ -1468,6 +1468,34 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+async function prepareProfilePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const original = new Image();
+    await new Promise((resolve, reject) => {
+      original.onload = resolve;
+      original.onerror = reject;
+      original.src = url;
+    });
+
+    const { naturalWidth: width, naturalHeight: height } = original;
+    if (!width || !height) throw new Error("Imagen sin dimensiones");
+    const scale = Math.min(1, 512 / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(original, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(photo => photo ? resolve(photo) : reject(new Error("Imagen no exportable")), "image/jpeg", 0.88);
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function bindProfileDetails(profile) {
   const form = $("profilePersonalForm");
   const file = $("profileAvatarFile");
@@ -1497,22 +1525,26 @@ function bindProfileDetails(profile) {
     if (!selected) return;
     file.value = "";
     status.hidden = false;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type) ||
-        selected.size === 0 || selected.size > 2 * 1024 * 1024) {
-      status.textContent = "Elegí una imagen JPG, PNG o WebP de hasta 2 MB.";
-      return;
-    }
-
     avatar.disabled = action.disabled = true;
-    status.textContent = "Guardando foto…";
+    status.textContent = "Preparando foto…";
     try {
-      await TF.uploadAvatar(profile.id, selected);
+      const image = await prepareProfilePhoto(selected).catch(() => null);
+      if (!file.isConnected || currentProfile !== profile) return;
+      if (!image) {
+        status.textContent = "No se pudo abrir esta imagen. Probá con una foto JPG o PNG.";
+        return;
+      }
+      status.textContent = "Guardando foto…";
+      await TF.uploadAvatar(profile.id, image);
       profileAvatarRequests.delete(profile);
+      if (currentProfile !== profile) return;
       showHeaderAvatar(profile);
-      await showAvatar();
+      showAvatar().catch(() => {});
       status.textContent = "Foto guardada.";
-    } catch {
-      status.textContent = "No se pudo actualizar la foto. Reintentá.";
+    } catch (error) {
+      status.textContent = error.message === "La sesión cambió"
+        ? "Volvé a iniciar sesión para guardar tu foto."
+        : "No se pudo guardar la foto. Reintentá.";
     } finally {
       avatar.disabled = action.disabled = false;
     }
