@@ -74,7 +74,7 @@ declare
       where 'plan:' || pe.id = e.event_key
         and d.subscribed_at >= account.created_at
         and d.subscribed_at < account.created_at + interval '14 days'
-        and pe.created_at <= account.created_at
+        and pe.created_at <= d.subscribed_at
         and (now() at time zone 'America/Argentina/Buenos_Aires')::date
           between plan.starts_on and plan.starts_on + plan.published_duration - 1
     )
