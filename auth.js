@@ -21,6 +21,11 @@ const db = window.supabase.createClient(
   { auth: { detectSessionInUrl: !hasInviteFragment && !hasRecoveryFragment } }
 );
 
+let profileRequest;
+db.auth.onAuthStateChange(event => {
+  if (event === "SIGNED_OUT" || event === "SIGNED_IN" || event === "USER_UPDATED") profileRequest = null;
+});
+
 window.TeamFosterAuth = {
   async recordActivity(action) {
     const { error } = await db.rpc("record_team_foster_activity", { activity_action: action });
@@ -76,7 +81,17 @@ window.TeamFosterAuth = {
     return data.session;
   },
 
-  async profile() {
+  profile() {
+    if (!profileRequest) {
+      const pending = this.fetchProfile().finally(() => {
+        if (profileRequest === pending) profileRequest = null;
+      });
+      profileRequest = pending;
+    }
+    return profileRequest;
+  },
+
+  async fetchProfile() {
     const { data: { user }, error: authError } =
       await db.auth.getUser();
 
@@ -309,11 +324,12 @@ window.TeamFosterAuth = {
     await this.requireAdmin();
     const athletes = [];
     const [contactRows, testAccounts] = await Promise.all([
-      this.adminAthleteDetails(),
+      db.rpc("admin_athlete_contacts"),
       db.rpc("admin_athlete_test_accounts")
     ]);
+    if (contactRows.error) throw contactRows.error;
     if (testAccounts.error) throw testAccounts.error;
-    const contacts = new Map(contactRows.map(contact => [contact.id, contact]));
+    const contacts = new Map(contactRows.data.map(contact => [contact.id, contact]));
     const testIds = new Set(testAccounts.data);
     const batchSize = 100;
     for (let offset = 0; ; offset += batchSize) {

@@ -343,7 +343,7 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-activity"></script>
+<script src="auth.js?v=20261202-performance"></script>
 <script src="athletes.js?v=administracion-8"></script>
 <script src="dues.js?v=20261202-dash"></script>
 <script src="progress.js?v=20261202-views"></script>
@@ -1137,7 +1137,7 @@ render = async function() {
       const [start, end] = workoutRange("week", today);
       const [workouts, dues, planNotice, paces] = await Promise.all([
         TF.workouts(p.id, workoutDateKey(start), workoutDateKey(addWorkoutDays(end, 7))),
-        TF.payments(p.id).catch(() => null),
+        duesAreOpen(workoutDateKey(today)) ? TF.payments(p.id).catch(() => null) : null,
         TF.planNotice().catch(() => null),
         TF.paces(p.id).catch(() => null)
       ]);
