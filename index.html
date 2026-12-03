@@ -135,6 +135,9 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
 .developer-activity-card h2{margin:0}
+.activity-controls{display:flex;align-items:center;gap:4px;min-width:0}
+.activity-controls select{max-width:145px;padding:6px;min-width:0}
+.activity-controls button{white-space:nowrap}
 .developer-activity-card [role="status"]:empty{display:none}
 .developer-activity-feed{max-block-size:55vh;overflow:auto}
 .developer-activity-list{list-style:none;margin:0;padding:0}
@@ -1003,67 +1006,105 @@ function activityRows(rows) {
     <span>${safe(activityLabels[row.action] ?? "Registró actividad")}</span></li>`).join("");
 }
 
-function developerActivityFeed(rows) {
-  if (rows == null) return '<p>No se pudo cargar el historial. Tocá Actualizar para reintentar.</p>';
-  if (!rows.length) return '<p>Todavía no hay actividad registrada.</p>';
-  return `<ol id="developerActivityList" class="developer-activity-list">${activityRows(rows)}</ol>
-    <button type="button" class="link" id="developerActivityMore" data-before="${safe(rows.at(-1).event_id)}" ${rows.length < 75 ? "hidden" : ""}>Ver más</button>`;
+const activityOlderOption = "__older_activity_users__";
+let activityView;
+
+function activityUserOptions(state) {
+  const names = [...new Set(state.rows.map(row => row.actor).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "es-AR"));
+  return '<option value="">Todos los usuarios</option>' +
+    names.map(name => `<option value="${safe(name)}">${safe(name)}</option>`).join("") +
+    (state.more ? `<option value="${activityOlderOption}">Buscar usuarios anteriores…</option>` : "");
+}
+
+function developerActivityFeed(state) {
+  if (state.failed) return '<p>No se pudo cargar el historial. Tocá Actualizar para reintentar.</p>';
+  const rows = state.actor ? state.rows.filter(row => row.actor === state.actor) : state.rows;
+  return (rows.length
+    ? `<ol class="developer-activity-list">${activityRows(rows)}</ol>`
+    : '<p>No hay actividad para mostrar.</p>') +
+    (state.more ? '<button type="button" class="link" id="developerActivityMore">Ver más</button>' : "");
 }
 
 function developerScreen(rows) {
-  return `<h1>Actividad de usuarios</h1>
+  const state = { rows: rows ?? [], actor: "", more: rows?.length === 75, failed: rows == null };
+  return { state, html: `<h1>Actividad de usuarios</h1>
     <article class="developer-activity-card">
       <div class="row">
         <h2>Registros</h2>
-        <button type="button" class="link" id="refreshDeveloperActivity">Actualizar</button>
+        <div class="activity-controls">
+          <select id="developerActivityUser" aria-label="Filtrar actividad por usuario">${activityUserOptions(state)}</select>
+          <button type="button" class="link" id="refreshDeveloperActivity">Actualizar</button>
+        </div>
       </div>
       <p class="muted">Desde el 2 de diciembre de 2026 a las 18:00 · Hora argentina.</p>
-      <div id="developerActivityFeed" class="developer-activity-feed">${developerActivityFeed(rows)}</div>
+      <div id="developerActivityFeed" class="developer-activity-feed">${developerActivityFeed(state)}</div>
       <p id="developerActivityStatus" role="status" class="muted"></p>
-    </article>`;
+    </article>` };
 }
 
-async function refreshActivity() {
-  if (page !== 9 || !developerMode || !isDeveloper(currentProfile) || $("screenLock").open) return;
-  const button = $("refreshDeveloperActivity");
-  const feed = $("developerActivityFeed");
-  const status = $("developerActivityStatus");
-  if (!button || button.disabled || !feed || !status) return;
+function paintActivity(state) {
+  const select = $("developerActivityUser");
+  select.innerHTML = activityUserOptions(state);
+  select.value = state.actor;
+  $("developerActivityFeed").innerHTML = developerActivityFeed(state);
+  $("developerActivityMore")?.addEventListener("click", () => updateActivity("more"));
+}
 
-  button.disabled = true;
+async function updateActivity(action) {
+  const state = activityView;
+  const feed = $("developerActivityFeed");
+  const button = $("refreshDeveloperActivity");
+  if (!state || !feed || !button || state.busy || $("screenLock").open || !isDeveloper(currentProfile)) return;
+  const status = $("developerActivityStatus");
+  const select = $("developerActivityUser");
+  state.busy = button.disabled = select.disabled = true;
   feed.setAttribute("aria-busy", "true");
-  status.textContent = "Actualizando…";
+  status.textContent = action === "refresh" ? "Actualizando…" : "Buscando registros anteriores…";
   try {
-    const rows = await TF.developerActivity();
+    if (action === "refresh") {
+      const rows = await TF.developerActivity();
+      if (!feed.isConnected) return;
+      state.rows = rows;
+      state.failed = false;
+      state.more = rows.length === 75;
+    }
+    if (action === "more" || action === "scan" || (action === "refresh" && state.actor)) {
+      while (state.more && feed.isConnected) {
+        const rows = await TF.developerActivity(state.rows.at(-1).event_id);
+        if (!feed.isConnected) return;
+        state.rows.push(...rows);
+        state.more = rows.length === 75;
+        if (action === "more") break;
+      }
+    }
     if (!feed.isConnected) return;
-    feed.innerHTML = developerActivityFeed(rows);
-    feed.scrollTop = 0;
-    $("developerActivityMore")?.addEventListener("click", loadMoreActivity);
-    status.textContent = "Registros actualizados.";
+    if (state.actor && !state.rows.some(row => row.actor === state.actor)) state.actor = "";
+    paintActivity(state);
+    if (action !== "more") feed.scrollTop = 0;
+    status.textContent = action === "refresh" ? "Registros actualizados." : "";
   } catch {
-    if (feed.isConnected) status.textContent = "No se pudo actualizar. Reintentá.";
+    if (!feed.isConnected) return;
+    paintActivity(state);
+    status.textContent = "No se pudo cargar todo el historial. Reintentá.";
   } finally {
-    button.disabled = false;
+    state.busy = button.disabled = select.disabled = false;
     feed.removeAttribute("aria-busy");
   }
 }
 
-async function loadMoreActivity(event) {
-  const button = event.currentTarget;
-  button.disabled = true;
-  try {
-    const rows = await TF.developerActivity(button.dataset.before);
-    if (!button.isConnected) return;
-    $("developerActivityList").insertAdjacentHTML("beforeend", activityRows(rows));
-    button.hidden = rows.length < 75;
-    if (rows.length) button.dataset.before = rows.at(-1).event_id;
-  } catch {
-    if (button.isConnected) $("developerActivityStatus").textContent = "No se pudo cargar más actividad.";
-  } finally {
-    button.disabled = false;
-  }
+function refreshActivity() {
+  if (page === 9 && developerMode) return updateActivity("refresh");
 }
 
+function filterActivity(event) {
+  const state = activityView;
+  if (event.currentTarget.value === activityOlderOption) return updateActivity("scan");
+  state.actor = event.currentTarget.value;
+  paintActivity(state);
+  $("developerActivityFeed").scrollTop = 0;
+  if (state.actor && state.more) return updateActivity("scan");
+}
 function showTemporaryPassword() {
   originalHeader.hidden = true;
   originalNav.hidden = true;
@@ -1130,6 +1171,7 @@ render = async function() {
   }
 
   let html = "";
+  let nextActivityView;
 
   try {
     if (selectedPage === 0) {
@@ -1189,7 +1231,7 @@ render = async function() {
         go(0);
         return;
       }
-      html = developerScreen(await TF.developerActivity().catch(() => null));
+      ({ html, state: nextActivityView } = developerScreen(await TF.developerActivity().catch(() => null)));
     }
 
     if (selectedPage >= 5 && selectedPage <= 8 && (!adminMode || !isAdmin(p))) {
@@ -1276,8 +1318,10 @@ render = async function() {
     adminReportPeriod = event.currentTarget.value;
     render();
   });
-  $("developerActivityMore")?.addEventListener("click", loadMoreActivity);
+  activityView = nextActivityView;
+  $("developerActivityMore")?.addEventListener("click", () => updateActivity("more"));
   $("refreshDeveloperActivity")?.addEventListener("click", refreshActivity);
+  $("developerActivityUser")?.addEventListener("change", filterActivity);
   $("profileThemeForm")?.addEventListener("submit", event => {
     event.preventDefault();
     const form = event.currentTarget;
