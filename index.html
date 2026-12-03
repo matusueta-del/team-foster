@@ -355,7 +355,7 @@ function go(nextPage) {
 <script src="admin.js?v=20261202-asignaciones"></script>
 <script src="plan-import.js?v=11"></script>
 <script src="notifications.js?v=20261202-daily-close"></script>
-<script src="screen-lock.js?v=1"></script>
+<script src="screen-lock.js?v=2"></script>
 
 <script src="signature.js?v=3"></script>
 <script>
@@ -544,7 +544,7 @@ function profileScreen(profile) {
       <button type="button" class="link" data-open-setup>Ver paso a paso</button></div>`],
     ["Configurar widget", "layout-grid", '<div><button type="button" class="link" data-open-widget>¿Qué es un widget?</button></div>'],
     ["Bloqueo de pantalla", "face-scan", `
-      <p class="muted">Bloquea la app después de 40 segundos sin actividad. Las notificaciones siguen activas.</p>
+      <p class="muted">Bloquea la app después de 60 segundos sin actividad. Las notificaciones siguen activas.</p>
       <button type="button" class="primary" id="toggleScreenLock">${screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
       <p id="screenLockFeedback" role="status" class="muted"></p>`],
     ["Cambiar contraseña", "lock", `

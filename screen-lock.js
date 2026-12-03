@@ -1,5 +1,5 @@
 const screenLock = (() => {
-  const idleMs = 40_000;
+  const idleMs = 60_000;
   const dialog = document.getElementById("screenLock");
   const status = dialog.querySelector('[role="status"]');
   const unlock = dialog.querySelector("[data-unlock]");
