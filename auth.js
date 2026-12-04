@@ -136,7 +136,7 @@ window.TeamFosterAuth = {
     ]);
 
     if (error) throw error;
-    if (paceError) throw paceError;
+    if (paceError && !data) throw paceError;
     return { ...data, ...groupPaces };
   },
 
