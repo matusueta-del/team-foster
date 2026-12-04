@@ -49,6 +49,33 @@ test("el encabezado muestra los accesos que corresponden a cada cuenta", () => {
   }
 });
 
+test("Actualizar en Perfil atleta refresca los datos sin recargar ni activar el bloqueo", async () => {
+  const currentProfile = { id: "athlete", role: "athlete", full_name: "Antes" };
+  const button = { disabled: false, setAttribute() {}, removeAttribute() {} };
+  const status = { textContent: "" };
+  const option = { id: "profileDues", open: false };
+  const elements = { headerRefresh: button, profileRefreshStatus: status, profileDues: option, screenLock: { open: false } };
+  let renders = 0;
+  const context = vm.createContext({
+    $: id => elements[id], currentProfile, adminMode: false, developerMode: false, page: 4, renderVersion: 1,
+    document: { querySelectorAll: () => [{ id: "profileDues" }] },
+    TF: { profile: async () => ({ ...currentProfile, full_name: "Después" }) },
+    profileAvatarRequests: new WeakMap(),
+    applyTheme() {}, renderHeader() {},
+    render: async () => { renders++; },
+    loadProfile() { assert.fail("No debe reiniciar la sesión"); },
+    window: { confirm() { assert.fail("No debe pedir recargar la aplicación"); } },
+    location: { replace() { assert.fail("No debe recargar la aplicación"); } }
+  });
+  vm.runInContext(functionSource("function isAthleteProfilePage()", "window.startDailyRefresh"), context);
+  await vm.runInContext("refreshApp()", context);
+  assert.equal(currentProfile.full_name, "Después");
+  assert.equal(renders, 1);
+  assert.equal(option.open, true);
+  assert.equal(status.textContent, "Perfil actualizado.");
+  assert.equal(button.disabled, false);
+});
+
 test("Atletas incluye a administradores y Perfil conserva las opciones nuevas", () => {
   assert.match(html, /TF\.athletes\(\{ includeAdmins: true \}\)/);
   assert.match(read("athletes.js"), /Administrador y atleta/);

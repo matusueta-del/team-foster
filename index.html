@@ -34,6 +34,7 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-pace-grid .profile-unit{display:block}
 .profile-intensity{display:block;margin-top:2px}
 .profile-pace-note{margin:8px 0 0;font-size:12px}
+.profile-refresh-status:empty{display:none}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
 .profile-menu>details+details{border-top:1px solid var(--border)}
 .profile-menu>details>summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
@@ -340,7 +341,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p class="screen-lock-version">Versión 2026.12.03.5</p>
+    <p class="screen-lock-version">Versión 2026.12.03.6</p>
   </div>
 </dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
@@ -590,6 +591,7 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
         <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel(preview ? profile.theme : undefined)}</button>
       </div>
     </div>
+    ${preview ? "" : '<p id="profileRefreshStatus" class="muted center profile-refresh-status" role="status"></p>'}
     <section class="profile-identity" aria-label="Identidad">
       <button id="profileAvatar" type="button" class="avatar bigavatar" aria-label="Agregar o cambiar foto de perfil">
         <span id="profileAvatarInitials" aria-hidden="true">${safe(profileInitials(profile))}</span>
@@ -937,8 +939,61 @@ function restoreRefreshView(token) {
   if (page === 8) adminReportPeriod = view.adminReportPeriod;
 }
 
+function isAthleteProfilePage() {
+  return !adminMode && !developerMode && (page === 3 || page === 4);
+}
+
+async function refreshAthleteProfile() {
+  const profile = currentProfile;
+  const button = $("headerRefresh");
+  if (!profile || !button || button.disabled || $("screenLock").open) return;
+
+  const version = renderVersion;
+  const stillViewing = () => currentProfile === profile && isAthleteProfilePage() && renderVersion === version;
+  const openOptions = [...document.querySelectorAll("#profileMenu > details[open]")].map(option => option.id);
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  const status = $("profileRefreshStatus");
+  if (status) status.textContent = "Actualizando perfil…";
+  try {
+    const updated = await TF.profile();
+    if (!stillViewing()) return;
+    if (!updated || updated.id !== profile.id || updated.mustChangePassword || updated.role !== profile.role) {
+      await loadProfile();
+      return;
+    }
+
+    Object.assign(profile, updated);
+    profileAvatarRequests.delete(profile);
+    applyTheme(profile.theme);
+    renderHeader();
+    await render();
+    if (currentProfile !== profile || !isAthleteProfilePage()) return;
+    for (const id of openOptions) {
+      const option = $(id);
+      if (option) option.open = true;
+    }
+    const result = $("profileRefreshStatus");
+    if (result) result.textContent = "Perfil actualizado.";
+  } catch {
+    if (!stillViewing()) return;
+    const session = await TF.session().catch(() => undefined);
+    if (!stillViewing()) return;
+    if (session === null) {
+      screenLock.useAccount(null);
+      showLogin("Volvé a iniciar sesión para continuar.");
+    } else if (status) {
+      status.textContent = "No se pudo actualizar el perfil. Volvé a intentar.";
+    }
+  } finally {
+    button.removeAttribute("aria-busy");
+    button.disabled = false;
+  }
+}
+
 function refreshApp(automatic = false) {
   if (!automatic && page === 9 && developerMode) return refreshActivity();
+  if (!automatic && isAthleteProfilePage()) return refreshAthleteProfile();
   if (!automatic && !window.confirm("¿Querés recargar Team Foster? Vas a volver a esta misma pantalla.")) return;
   const url = new URL(location.href);
   const token = Date.now().toString();
@@ -996,7 +1051,7 @@ function renderHeader() {
     <div class="header-actions">
       <button id="headerPush" type="button" class="admin-mode header-bell"
         aria-label="Activar avisos en este dispositivo" aria-pressed="false">${profileIcon("bell")}</button>
-      <button type="button" class="admin-mode header-refresh" aria-label="Actualizar aplicación"
+      <button id="headerRefresh" type="button" class="admin-mode header-refresh" aria-label="Actualizar aplicación"
         title="Actualizar aplicación" onclick="refreshApp()">${profileIcon("refresh")}</button>
       <div class="avatar header-avatar" aria-hidden="true">
         <span>${safe(profileInitials(p))}</span>
