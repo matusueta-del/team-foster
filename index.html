@@ -355,7 +355,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.11</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.12</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -388,7 +388,7 @@ function go(nextPage) {
 <script src="progress.js?v=20261204-titulos"></script>
 <script src="admin.js?v=20261204-titulos"></script>
 <script src="plan-import.js?v=14"></script>
-<script src="notifications.js?v=20261202-daily-close"></script>
+<script src="notifications.js?v=20261204-ready"></script>
 <script src="screen-lock.js?v=2"></script>
 
 <script src="signature.js?v=6"></script>
@@ -910,7 +910,7 @@ async function maybeShowPushReminder() {
 
   checkingPushReminder = true;
   try {
-    const active = supported && Notification.permission === "granted" && Boolean(await getDeviceSubscription());
+    const active = supported && Boolean(await inspectDeviceSubscription());
     if (active || currentProfile !== profile || changingDevicePush || document.hidden ||
         document.querySelector("dialog[open]")) return false;
     const denied = supported && Notification.permission === "denied";
@@ -938,7 +938,11 @@ async function offerSetupReminders() {
 }
 
 $("screenLock").addEventListener("close", offerSetupReminders);
-document.addEventListener("visibilitychange", offerSetupReminders);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !currentProfile) return;
+  if (!changingDevicePush) void updateDevicePushButton();
+  void offerSetupReminders();
+});
 document.addEventListener("click", async event => {
   const step = event.target.closest("[data-setup-option]");
   if (!step || !currentProfile) return;
@@ -1117,7 +1121,7 @@ function renderHeader() {
       <div class="profile-header-name"><b>${safe(p.full_name)}</b><br><small class="cyan">${safe(groupName(p.group_number))}</small></div>`}
     <div class="header-actions">
       <button id="headerPush" type="button" class="admin-mode header-bell"
-        aria-label="Activar avisos en este dispositivo" aria-pressed="false">${profileIcon("bell")}</button>
+        aria-label="Comprobando avisos en este dispositivo" aria-pressed="false" disabled>${profileIcon("bell")}</button>
       <button id="headerRefresh" type="button" class="admin-mode header-refresh" aria-label="Actualizar aplicación"
         title="Actualizar aplicación" onclick="refreshApp()">${profileIcon("refresh")}</button>
       <div class="avatar header-avatar" aria-hidden="true">

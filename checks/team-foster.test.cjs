@@ -402,3 +402,23 @@ test("volver a la PWA comprueba la versión antes del siguiente control periódi
   assert.equal(fetches, 2);
   assert.equal(prompts, 1);
 });
+
+test("la inspección de avisos espera el servicio y confirma un resultado inicialmente vacío", async () => {
+  let ready;
+  let reads = 0;
+  const subscription = { endpoint: "https://example.com/push" };
+  const context = vm.createContext({
+    window: { PushManager: {}, Notification: {} },
+    Notification: { permission: "granted" },
+    navigator: { serviceWorker: { ready: new Promise(resolve => { ready = resolve; }) } },
+    setTimeout: (callback, delay) => delay === 700 ? queueMicrotask(callback) : setTimeout(callback, delay),
+    clearTimeout
+  });
+  vm.runInContext(read("notifications.js"), context);
+  const checking = vm.runInContext("inspectDeviceSubscription()", context);
+  assert.equal(vm.runInContext("inspectDeviceSubscription()", context), checking);
+  assert.equal(reads, 0);
+  ready({ pushManager: { getSubscription: async () => ++reads === 1 ? null : subscription } });
+  assert.equal(await checking, subscription);
+  assert.equal(reads, 2);
+});

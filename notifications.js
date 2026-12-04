@@ -8,6 +8,33 @@ async function getDeviceSubscription() {
   return registration?.pushManager.getSubscription() ?? null;
 }
 
+let devicePushInspection;
+
+function inspectDeviceSubscription() {
+  if (!localPushSupported()) return Promise.resolve(null);
+  if (!devicePushInspection) {
+    devicePushInspection = readDeviceSubscription().finally(() => { devicePushInspection = null; });
+  }
+  return devicePushInspection;
+}
+
+async function readDeviceSubscription() {
+  let timer;
+  const registration = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("El servicio de avisos todavía no está listo")), 4000);
+    })
+  ]).finally(() => clearTimeout(timer));
+
+  const subscription = await registration.pushManager.getSubscription();
+  if (subscription || Notification.permission !== "granted") return subscription;
+
+  // Web Push may still be restoring the registration after a cold launch.
+  await new Promise(resolve => setTimeout(resolve, 700));
+  return registration.pushManager.getSubscription();
+}
+
 let pushSetup;
 
 function prepareDevicePush() {
@@ -27,19 +54,23 @@ async function updateDevicePushButton() {
   const button = $("enableDevicePush");
   const bell = $("headerPush");
   try {
-    const subscription = await getDeviceSubscription();
+    const subscription = await inspectDeviceSubscription();
     const label = subscription ? "Desactivar avisos en este dispositivo" : "Activar avisos en este dispositivo";
     if (button?.isConnected) button.textContent = label;
     if (bell?.isConnected) {
       bell.setAttribute("aria-label", label);
       bell.title = label;
       bell.setAttribute("aria-pressed", String(Boolean(subscription)));
+      bell.disabled = false;
     }
     if (!subscription && localPushSupported() && Notification.permission !== "denied") {
       prepareDevicePush().catch(() => {});
     }
   } catch {
-    // The click handler can retry if a browser denies subscription inspection.
+    if (bell?.isConnected && !changingDevicePush) {
+      bell.setAttribute("aria-label", "Configurar avisos en este dispositivo");
+      bell.disabled = false;
+    }
   }
 }
 
