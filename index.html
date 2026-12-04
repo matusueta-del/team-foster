@@ -243,6 +243,7 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .screen-lock-center .link{margin-top:10px;min-height:44px}
 .screen-lock-center [role="status"]{margin:10px 0 0}
 .screen-lock-center [role="status"]:empty{margin:0}
+.profile-help-version{margin:6px 0 0;text-align:center;font-size:12px}
 .screen-lock-version{margin:0;font-size:10px;line-height:1.4;color:#76767a;text-align:center}
 :root[data-theme="light"] #app :is(article,.plan-day,.profile-admin){outline:1px solid #86b6cb;outline-offset:-1px}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
@@ -655,7 +656,10 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
         </details>`).join("")}
       <details id="profileHelp">
         <summary>${profileIcon("help-chat")}<span>Ayuda</span>${profileIcon("chevron-right", "profile-arrow")}</summary>
-        <div>${fosterSignature(supportWhatsApp)}</div>
+        <div>
+          ${fosterSignature(supportWhatsApp)}
+          <p class="muted profile-help-version">${safe($("installedVersion").textContent)}</p>
+        </div>
       </details>
     </article>
     <button type="button" class="link" data-install-app>Agregar a la pantalla de inicio</button>
