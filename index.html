@@ -52,6 +52,9 @@ header>svg,header>.avatar{flex-shrink:0}
 .dues-pending{color:var(--accent);background:var(--accent-soft)}
 .dues-paid{color:var(--success);background:var(--success-bg)}
 .dues-review{color:var(--warning);background:var(--warning-bg)}
+.dues-history-toggle,.dues-history-older{border-top:1px solid var(--border);padding:12px 0}
+.dues-history-toggle>summary,.dues-history-older>summary{cursor:pointer;font-weight:650}
+.dues-history-toggle>article:last-child,.dues-history-older>article:last-child{margin-bottom:0}
 .dues-history{padding:0 16px}
 .dues-history>.row,.dues-history>details{padding:14px 0}
 .dues-history>*+*{border-top:1px solid var(--border)}
@@ -337,7 +340,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p class="screen-lock-version">Versión 2026.12.03.4</p>
+    <p class="screen-lock-version">Versión 2026.12.03.5</p>
   </div>
 </dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
@@ -359,7 +362,7 @@ function go(nextPage) {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=20261203-preview"></script>
 <script src="athletes.js?v=administracion-8"></script>
-<script src="dues.js?v=20261203-profile-abono"></script>
+<script src="dues.js?v=20261203-abono-historial"></script>
 <script src="progress.js?v=20261203-profile-abono"></script>
 <script src="admin.js?v=20261202-asignaciones"></script>
 <script src="plan-import.js?v=12"></script>
@@ -416,6 +419,7 @@ const safe = value => String(value ?? "").replace(
 // Lucide icons, lucide-static 0.468.0.
 const profileIcons = {
   "mail": '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  "wallet": icons[3],
   "user-plus": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m3-3h-6"/>',
   "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
   "settings": `<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />`,
@@ -546,6 +550,10 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
       </form>
       ${isAdmin(profile) ? `<div>${ownPlanDetailsForm(profile)}</div>` : ""}`],
     ["Notificaciones", "bell", profileNotifications(profile.notificationPreferences)],
+    ["Abono mensual", "wallet", `<div id="profileDuesContent" aria-live="polite">${duesAreOpen(workoutDateKey(workoutToday()))
+      ? (preview ? '<p class="muted">El detalle del abono se consulta en la sesión del atleta.</p>' : "")
+      : '<p>Disponible desde el 1 de enero de 2027. Hasta entonces, seguí manejando el abono como siempre.</p>'}</div>`,
+      { id: "profileDues", open: duesOpen }],
     ["Personalización", "settings", `
       <div><form id="profileThemeForm" class="setup-theme">
         <label>Apariencia predeterminada<select name="theme">
@@ -598,17 +606,8 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
       <p class="muted profile-coach">Entrenador: Patricio Foster</p>
     </section>
     <article id="profileMenu" class="profile-menu" aria-label="Menú de perfil">
-      <details id="profileDues" ${duesOpen ? "open" : ""}>
-        <summary>
-          <svg class="profile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${icons[3]}</svg>
-          <span>Abono mensual</span>${profileIcon("chevron-right", "profile-arrow")}
-        </summary>
-        <div id="profileDuesContent" aria-live="polite">${duesAreOpen(workoutDateKey(workoutToday()))
-          ? (preview ? '<p class="muted">El detalle del abono se consulta en la sesión del atleta.</p>' : "")
-          : '<p>Disponible desde el 1 de enero de 2027. Hasta entonces, seguí manejando el abono como siempre.</p>'}</div>
-      </details>
-      ${menu.map(([label, icon, content]) => `
-        <details id="profile-option-${icon}">
+      ${menu.map(([label, icon, content, options = {}]) => `
+        <details id="${options.id ?? `profile-option-${icon}`}" ${options.open ? "open" : ""}>
           <summary>
             ${profileIcon(icon)}<span>${label}</span>${profileIcon("chevron-right", "profile-arrow")}
           </summary>

@@ -75,6 +75,19 @@ function duesPaymentAction(payment, month) {
     </form>`;
 }
 
+function athleteDuesHistoryRows(months, payments) {
+  return months.map(month => {
+    const payment = payments.get(month);
+    const summary = `
+      <span><b>${duesMonthName(month)}</b>
+        ${payment?.amount != null ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
+      ${duesState(payment)}`;
+    return payment?.paid
+      ? `<div class="row">${summary}</div>`
+      : `<details><summary class="row">${summary}</summary>${duesPaymentAction(payment, month)}</details>`;
+  }).join("");
+}
+
 function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
   if (exempt) return '<article class="dues-clear"><h2>Al día</h2></article>';
 
@@ -83,6 +96,8 @@ function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
   if (!currentMonth) return `<article><h2>Tu primer abono</h2><p>${duesMonthName(firstMonth)}</p></article>`;
   const byMonth = duesByMonth(payments);
   const current = byMonth.get(currentMonth);
+  const recent = history.slice(0, 3);
+  const older = history.slice(3);
 
   return `
     <article>
@@ -91,18 +106,16 @@ function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
       ${current?.amount != null ? `<p class="metric dues-amount">${duesMoney.format(current.amount)}</p>` : ""}
       ${duesPaymentAction(current, currentMonth)}
     </article>
-    ${history.length ? `<h2>Historial</h2><article class="dues-history">
-      ${history.map(month => {
-        const payment = byMonth.get(month);
-        const summary = `
-          <span><b>${duesMonthName(month)}</b>
-            ${payment?.amount != null ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
-          ${duesState(payment)}`;
-        return !payment?.paid
-          ? `<details><summary class="row">${summary}</summary>${duesPaymentAction(payment, month)}</details>`
-          : `<div class="row">${summary}</div>`;
-      }).join("")}
-    </article>` : ""}
+    <details class="dues-history-toggle">
+      <summary>Historial de pagos</summary>
+      ${recent.length
+        ? `<article class="dues-history">${athleteDuesHistoryRows(recent, byMonth)}</article>`
+        : '<p class="muted">Todavía no hay meses anteriores.</p>'}
+      ${older.length ? `<details class="dues-history-older">
+        <summary>Ver meses anteriores</summary>
+        <article class="dues-history">${athleteDuesHistoryRows(older, byMonth)}</article>
+      </details>` : ""}
+    </details>
   `;
 }
 
