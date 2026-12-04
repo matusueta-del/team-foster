@@ -438,3 +438,22 @@ test("el mes vigente espera la confirmación de las cuotas anteriores", () => {
   context.payments[0].paid = true;
   assert.match(show(), /data-dues-action="report" data-month="2027-03"/);
 });
+
+test("el ojito alterna la visibilidad de la contraseña sin modificar el valor", () => {
+  const input = { type: "password", value: "clave de ejemplo" };
+  const button = { setAttribute(name, value) { this[name] = value; } };
+  const context = vm.createContext({
+    $: id => id === "loginPassword" ? input : button,
+    profileIcon: String
+  });
+  vm.runInContext(functionSource("function togglePassword()", "async function login("), context);
+  context.togglePassword();
+  assert.equal(input.type, "text");
+  assert.equal(button["aria-label"], "Ocultar contraseña");
+  assert.equal(button.innerHTML, "eye");
+  context.togglePassword();
+  assert.equal(input.type, "password");
+  assert.equal(button["aria-label"], "Mostrar contraseña");
+  assert.equal(button.innerHTML, "eye-off");
+  assert.equal(input.value, "clave de ejemplo");
+});
