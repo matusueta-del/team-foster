@@ -1,5 +1,4 @@
-const runningDistanceFormat = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
-const runningTargets = { pace: "Ritmo", time: "Tiempo", distance: "Distancia" };
+const runningTargets = { pace: "Ritmo", time: "Tiempo" };
 const runningPresetDistances = [
   ["5 km", "5000"],
   ["10 km", "10000"],
@@ -49,12 +48,11 @@ function calculateRunning(target, values) {
     ? Number(distanceText.replace(",", ".")) / 1000 : NaN;
   const time = runningSeconds(String(values.time ?? ""), true);
   const pace = runningSeconds(String(values.pace ?? ""), false);
-  if (target !== "distance" && !(distanceKm > 0)) throw new Error("Ingresá una distancia mayor a cero en metros.");
+  if (!(distanceKm > 0)) throw new Error("Ingresá una distancia mayor a cero en metros.");
   if (target !== "time" && !(time > 0)) throw new Error("Ingresá un tiempo mayor a cero en formato h:mm:ss o mm:ss.");
   if (target !== "pace" && !(pace > 0)) throw new Error("Ingresá un ritmo mayor a cero en formato min:ss.");
   if (target === "pace") return time / distanceKm < 0.5 ? "Menos de 1 s/km" : `${runningClock(time / distanceKm, false)} min/km`;
-  if (target === "time") return distanceKm * pace < 0.5 ? "Menos de 1 segundo" : runningClock(distanceKm * pace, true);
-  return `${runningDistanceFormat.format(time / pace * 1000)} m`;
+  return distanceKm * pace < 0.5 ? "Menos de 1 segundo" : runningClock(distanceKm * pace, true);
 }
 
 function bindRunningCalculator(form) {
