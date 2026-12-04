@@ -173,6 +173,23 @@ test("el importador asigna el título según los ritmos, el día y las opciones"
   assert.equal(vm.runInContext('parsePlanDays(["Sábado", "12 kms CCS"], 7).days[0].title', context), "Fondo");
 });
 
+test("los títulos genéricos de planes publicados respetan las reglas sin cambiar títulos personalizados", () => {
+  const context = vm.createContext({});
+  vm.runInContext(read("progress.js") + "\n" + read("plan-import.js"), context);
+  for (const [date, description, title, expected] of [
+    ["2026-11-30", "4 km CCS + 6 km CCM + 2 km CCR", "Carrera continua", "Variaciones continuas de ritmo"],
+    ["2026-12-01", "8 km CCS", "Carrera continua", "Entrenamiento suave"],
+    ["2026-12-03", "8 km CCS", "Entrenamiento", "Entrenamiento suave"],
+    ["2026-12-05", "12 km CCS", "Carrera continua", "Fondo"],
+    ["2026-12-05", "8 km CCS + 2 km CCM + 2 km CCR", "Carrera continua", "Fondo con variaciones de ritmo"],
+    ["2026-12-05", "12 km CCS o 5000 pista AAP", "Carrera continua", "Entrenamiento o Carrera"],
+    ["2026-12-05", "12 km CCS\n05/12 Nota: revisar opciones para la próxima semana", "Carrera continua", "Fondo"],
+    ["2026-12-05", "12 km CCS", "Fondo del equipo", "Fondo del equipo"]
+  ]) {
+    assert.equal(context.workoutDisplayTitle({ workout_date: date, description, title }), expected);
+  }
+});
+
 test("el importador conserva la nómina del grupo aunque los ritmos sean comunes", () => {
   const context = vm.createContext({ workoutDateKey: date => date.toISOString().slice(0, 10) });
   vm.runInContext(read("plan-import.js"), context);
