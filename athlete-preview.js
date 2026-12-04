@@ -71,7 +71,7 @@ function bindAthletePreview(developer) {
           athleteDuesPending({ exempt: profile.dues_exempt, firstMonth: duesFirstMonth(profile.accountCreatedAt),
             payments: dues ? [dues] : [] }, workoutDateKey(today)), paces),
         plan: () => planScreen(workouts, today, start, end, view ?? profile.planView, paces,
-          { selectedDay: day, openWorkout: null, savingView: false }) + planPacesCard(paces),
+          { selectedDay: day, openWorkout: null, savingView: false }) + planPacesCard(paces, profile.group_number),
         progress: () => progressScreen(workouts, period, start, end),
         profile: () => profileScreen(profile, { preview: true })
       };
