@@ -350,7 +350,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.10</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.11</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -387,7 +387,7 @@ function go(nextPage) {
 <script src="screen-lock.js?v=2"></script>
 
 <script src="signature.js?v=6"></script>
-<script src="daily-refresh.js?v=3"></script>
+<script src="daily-refresh.js?v=4"></script>
 <script src="running-calculator.js?v=3"></script>
 <script src="athlete-preview.js?v=4"></script>
 <script>
@@ -855,6 +855,7 @@ async function loadProfile() {
   await render();
   offerSetupReminders();
   recordInstalledApp();
+  void checkFosterVersion();
 }
 
 function showSetup() {
@@ -1072,7 +1073,7 @@ function promptFosterRefresh(reload) {
   dialog.showModal();
 }
 
-window.startVersionRefresh({
+const checkFosterVersion = window.startVersionRefresh({
   installedVersion: $("installedVersion").textContent,
   canPrompt: canPromptFosterRefresh,
   prompt: promptFosterRefresh,
