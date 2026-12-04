@@ -1,20 +1,11 @@
-// Ask for a reload on a new local calendar day or when a newer build is available.
-window.startDailyRefresh = ({ key, installedVersion, canPrompt, prompt, reload }) => {
-  const dateKey = () => new Date().toLocaleDateString("sv-SE");
+// Ask for a reload when a newer build is available.
+window.startVersionRefresh = ({ installedVersion, canPrompt, prompt, reload }) => {
   const edited = new Set();
   const versionNumber = text => text?.trim().match(/^Versión (\d{4}\.\d{2}\.\d{2}\.\d+)$/)?.[1];
   const installed = versionNumber(installedVersion);
-  let lastDay;
   let nextVersionCheck = 0;
   let hasNewVersion = false;
   let prompting = false;
-  try { lastDay = localStorage.getItem(key); } catch {}
-
-  function mark(day) {
-    lastDay = day;
-    try { localStorage.setItem(key, day); } catch {}
-  }
-  if (!lastDay) mark(dateKey());
 
   function shouldPrompt() {
     for (const field of edited) {
@@ -36,13 +27,10 @@ window.startDailyRefresh = ({ key, installedVersion, canPrompt, prompt, reload }
         }
       } catch {}
     }
-    if (!shouldPrompt() || (!hasNewVersion && lastDay === dateKey())) return;
+    if (!hasNewVersion || !shouldPrompt()) return;
 
     prompting = true;
-    prompt(() => {
-      mark(dateKey());
-      reload();
-    });
+    prompt(reload);
   }
 
   function noteEdit(event) {
