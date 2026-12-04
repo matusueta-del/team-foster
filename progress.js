@@ -15,6 +15,7 @@ const workoutMonthHeading = new Intl.DateTimeFormat("es-AR", {
 });
 const workoutKm = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
 let progressPeriod = "week";
+const fosterReleaseVersion = "2026.12.03.1";
 
 function workoutDateKey(date) {
   return date.toISOString().slice(0, 10);
@@ -321,6 +322,7 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
         <span>Tu cuota está pendiente</span>
         <button type="button" class="link" onclick="go(3)">Ver cuotas ›</button>
       </article>` : ""}
+    <p class="home-version">Versión ${fosterReleaseVersion}</p>
   `;
 }
 
