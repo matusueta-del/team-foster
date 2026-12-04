@@ -90,27 +90,20 @@ test("Actualizar refresca cada modo sin recargar y conserva el estado de la pant
   assert.equal(previewRefreshes, 1);
 });
 
-test("La recarga diaria espera si Face ID está activo y la pantalla todavía está desbloqueada", () => {
-  const unlock = { disabled: false };
-  const dialog = { open: false, querySelector: () => unlock };
-  let enabled = true;
-  let busy = false;
+test("el aviso de actualización espera a que la pantalla esté desbloqueada y libre", () => {
+  let blocked = false;
   const context = vm.createContext({
     currentProfile: {},
-    $: () => dialog,
-    document: { querySelector: () => busy },
-    screenLock: { enabled: () => enabled }
+    $: () => ({ querySelector: () => null }),
+    document: { querySelector: () => blocked }
   });
-  vm.runInContext(functionSource("function canReloadFoster()", "window.startDailyRefresh"), context);
-  assert.equal(context.canReloadFoster(), false);
-  dialog.open = true;
-  assert.equal(context.canReloadFoster(), true);
-  unlock.disabled = true;
-  assert.equal(context.canReloadFoster(), false);
-  enabled = false;
-  assert.equal(context.canReloadFoster(), true);
-  busy = true;
-  assert.equal(context.canReloadFoster(), false);
+  vm.runInContext(functionSource("function canPromptFosterRefresh()", "function promptFosterRefresh("), context);
+  assert.equal(context.canPromptFosterRefresh(), true);
+  blocked = true;
+  assert.equal(context.canPromptFosterRefresh(), false);
+  blocked = false;
+  context.currentProfile.mustChangePassword = true;
+  assert.equal(context.canPromptFosterRefresh(), false);
 });
 
 test("Atletas incluye a administradores y Perfil conserva las opciones nuevas", () => {
@@ -360,4 +353,33 @@ test("el logo muestra la misma versión que la pantalla de bloqueo", () => {
   vm.runInContext(html.slice(start, end) + "\nshowAppVersion()", context);
   assert.equal(dialog.open, true);
   assert.equal(value.textContent, installedVersion);
+});
+
+test("el cambio de día o de versión pide confirmación antes de recargar", async () => {
+  for (const [lastDay, latest] of [["2026-12-03", "2026.12.04.7"], ["2026-12-04", "2026.12.04.10"]]) {
+    let check, confirm, stored, reloads = 0;
+    const context = vm.createContext({
+      window: { addEventListener() {} }, document: { hidden: false, addEventListener() {} },
+      navigator: { onLine: true }, location: { href: "https://example.com/" }, URL,
+      Date: class extends Date { constructor() { super(2026, 11, 4); } },
+      DOMParser: class { parseFromString() { return { getElementById: () => ({ textContent: "Versión " + latest }) }; } },
+      localStorage: { getItem: () => lastDay, setItem: (_, day) => { stored = day; } },
+      setInterval: callback => { check = callback; },
+      fetch: async () => ({ ok: true, text: async () => "" }),
+      options: {
+        key: "test",
+        installedVersion: "Versión 2026.12.04.7",
+        canPrompt: () => true,
+        prompt: callback => { confirm = callback; },
+        reload: () => { reloads++; }
+      }
+    });
+    vm.runInContext(read("daily-refresh.js") + "\nwindow.startDailyRefresh(options)", context);
+    await check();
+    assert.equal(typeof confirm, "function");
+    assert.equal(reloads, 0);
+    confirm();
+    assert.equal(reloads, 1);
+    assert.equal(stored, "2026-12-04");
+  }
 });
