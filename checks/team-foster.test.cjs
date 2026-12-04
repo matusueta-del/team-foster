@@ -20,7 +20,7 @@ test("los scripts principales y sus archivos se pueden cargar", () => {
 test("el encabezado muestra los accesos que corresponden a cada cuenta", () => {
   const context = vm.createContext({
     originalHeader: { innerHTML: "" },
-    versionLogo: '<button aria-label="Ver versión instalada"></button>',
+    logo: "",
     adminMode: false,
     developerMode: false,
     safe: String,
@@ -44,7 +44,6 @@ test("el encabezado muestra los accesos que corresponden a cada cuenta", () => {
     const header = context.originalHeader.innerHTML;
     assert.equal(header.includes('aria-label="Administrador"'), administrator);
     assert.equal(header.includes('aria-label="Configuración de la app"'), developer);
-    assert.match(header, /aria-label="Ver versión instalada"/);
     assert.match(header, /id="headerPush"/);
     assert.match(header, /onclick="refreshApp\(\)"/);
   }
@@ -341,21 +340,9 @@ test("Administración muestra los títulos inferidos en todos los grupos", () =>
   }
 });
 
-test("el logo muestra la misma versión que la pantalla de bloqueo", () => {
-  const installedVersion = html.match(/id="installedVersion"[^>]*>([^<]+)/)?.[1];
-  assert.match(installedVersion, /^Versión \d{4}\.\d{2}\.\d{2}\.\d+$/);
-  const dialog = { open: false, showModal() { this.open = true; } };
-  const value = {};
-  const elements = { appVersionDialog: dialog, appVersionValue: value, installedVersion: { textContent: installedVersion } };
-  const context = vm.createContext({ $: id => elements[id] });
-  const start = html.indexOf("function showAppVersion()");
-  const end = html.indexOf("\n}", start) + 2;
-  vm.runInContext(html.slice(start, end) + "\nshowAppVersion()", context);
-  assert.equal(dialog.open, true);
-  assert.equal(value.textContent, installedVersion);
-});
 
 test("el cambio de día o de versión pide confirmación antes de recargar", async () => {
+  assert.match(html, /id="installedVersion"[^>]*>Versión \d{4}\.\d{2}\.\d{2}\.\d+/);
   for (const [lastDay, latest] of [["2026-12-03", "2026.12.04.7"], ["2026-12-04", "2026.12.04.10"]]) {
     let check, confirm, stored, reloads = 0;
     const context = vm.createContext({

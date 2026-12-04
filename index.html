@@ -243,8 +243,6 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .screen-lock-center .link{margin-top:10px;min-height:44px}
 .screen-lock-center [role="status"]{margin:10px 0 0}
 .screen-lock-center [role="status"]:empty{margin:0}
-.version-logo{display:inline-flex;align-items:center;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
-.version-logo:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
 .screen-lock-version{margin:0;font-size:10px;line-height:1.4;color:#76767a;text-align:center}
 :root[data-theme="light"] #app :is(article,.plan-day,.profile-admin){outline:1px solid #86b6cb;outline-offset:-1px}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
@@ -354,11 +352,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.7</p>
   </div>
 </dialog>
-<dialog id="appVersionDialog" class="install-dialog center" aria-labelledby="appVersionTitle" aria-describedby="appVersionValue">
-  <h2 id="appVersionTitle">Team Foster</h2>
-  <p id="appVersionValue"></p>
-  <form method="dialog"><button type="submit" class="link" autofocus>Cerrar</button></form>
-</dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
   <div id="refreshAppIcon" aria-hidden="true"></div>
   <h2 id="refreshAppTitle">Actualizá la app</h2>
@@ -417,14 +410,6 @@ let duesBadgeTimer;
 const originalHeader = document.querySelector("header");
 const originalNav = document.getElementById("nav");
 const logo = originalHeader.querySelector("svg").outerHTML;
-const versionLogo = `<button type="button" class="version-logo" aria-label="Ver versión instalada"
-  aria-haspopup="dialog" onclick="showAppVersion()">${logo}</button>`;
-
-function showAppVersion() {
-  const dialog = $("appVersionDialog");
-  $("appVersionValue").textContent = $("installedVersion").textContent;
-  if (!dialog.open) dialog.showModal();
-}
 
 $("screenLockBrand").innerHTML = logo;
 
@@ -708,7 +693,7 @@ function showLogin(message = "") {
     <div class="login-layout">
     <div class="center login-intro">
       <div class="login-mark">
-        ${versionLogo}
+        ${logo}
       </div>
       <h1>Bienvenido al equipo</h1>
       <p class="muted">Tu entrenamiento, en un solo lugar.</p>
@@ -1109,7 +1094,7 @@ async function showHeaderAvatar(profile) {
 function renderHeader() {
   const p = currentProfile;
   originalHeader.innerHTML = `
-    ${versionLogo}
+    ${logo}
     ${isAdmin(p) ? `
       <div class="admin-modes" role="group" aria-label="Modo de la app">
         <button class="admin-mode" type="button" aria-label="Administrador" title="Administrador"
