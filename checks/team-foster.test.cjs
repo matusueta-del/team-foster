@@ -49,31 +49,67 @@ test("el encabezado muestra los accesos que corresponden a cada cuenta", () => {
   }
 });
 
-test("Actualizar en Perfil atleta refresca los datos sin recargar ni activar el bloqueo", async () => {
-  const currentProfile = { id: "athlete", role: "athlete", full_name: "Antes" };
+test("Actualizar refresca cada modo sin recargar y conserva el estado de la pantalla", async () => {
+  const currentProfile = { id: "account", role: "admin", full_name: "Antes" };
   const button = { disabled: false, setAttribute() {}, removeAttribute() {} };
   const status = { textContent: "" };
   const option = { id: "profileDues", open: false };
-  const elements = { headerRefresh: button, profileRefreshStatus: status, profileDues: option, screenLock: { open: false } };
-  let renders = 0;
+  const elements = { headerRefresh: button, refreshStatus: status, profileDues: option, screenLock: { open: false } };
+  const renders = [];
+  let logRefreshes = 0;
+  let previewRefreshes = 0;
   const context = vm.createContext({
     $: id => elements[id], currentProfile, adminMode: false, developerMode: false, page: 4, renderVersion: 1,
-    document: { querySelectorAll: () => [{ id: "profileDues" }] },
+    document: { querySelectorAll: () => context.page === 4 ? [{ id: "profileDues" }] : [] },
     TF: { profile: async () => ({ ...currentProfile, full_name: "Después" }) },
     profileAvatarRequests: new WeakMap(),
-    applyTheme() {}, renderHeader() {},
-    render: async () => { renders++; },
+    planWeekData: {}, planWeekOffset: 2, progressPeriod: "month",
+    isDeveloper: () => true, applyTheme() {}, renderHeader() {},
+    render: async () => { renders.push(context.page); context.renderVersion++; return true; },
+    refreshActivity: () => { logRefreshes++; },
+    refreshAthletePreview: () => { previewRefreshes++; },
     loadProfile() { assert.fail("No debe reiniciar la sesión"); },
-    window: { confirm() { assert.fail("No debe pedir recargar la aplicación"); } },
     location: { replace() { assert.fail("No debe recargar la aplicación"); } }
   });
-  vm.runInContext(functionSource("function isAthleteProfilePage()", "window.startDailyRefresh"), context);
-  await vm.runInContext("refreshApp()", context);
+  vm.runInContext(functionSource("async function refreshCurrentScreen()", "window.startDailyRefresh"), context);
+  for (const page of [0, 1, 2, 3, 4, 10, 5, 6, 7, 8, 9]) {
+    context.page = page;
+    context.adminMode = page >= 5 && page <= 8;
+    context.developerMode = page === 9;
+    await vm.runInContext("refreshApp()", context);
+    assert.equal(button.disabled, false);
+  }
   assert.equal(currentProfile.full_name, "Después");
-  assert.equal(renders, 1);
+  assert.deepEqual(renders, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   assert.equal(option.open, true);
-  assert.equal(status.textContent, "Perfil actualizado.");
-  assert.equal(button.disabled, false);
+  assert.equal(context.planWeekData, null);
+  assert.equal(context.planWeekOffset, 2);
+  assert.equal(context.progressPeriod, "month");
+  assert.equal(logRefreshes, 1);
+  assert.equal(previewRefreshes, 1);
+});
+
+test("La recarga diaria espera si Face ID está activo y la pantalla todavía está desbloqueada", () => {
+  const unlock = { disabled: false };
+  const dialog = { open: false, querySelector: () => unlock };
+  let enabled = true;
+  let busy = false;
+  const context = vm.createContext({
+    currentProfile: {},
+    $: () => dialog,
+    document: { querySelector: () => busy },
+    screenLock: { enabled: () => enabled }
+  });
+  vm.runInContext(functionSource("function canReloadFoster()", "window.startDailyRefresh"), context);
+  assert.equal(context.canReloadFoster(), false);
+  dialog.open = true;
+  assert.equal(context.canReloadFoster(), true);
+  unlock.disabled = true;
+  assert.equal(context.canReloadFoster(), false);
+  enabled = false;
+  assert.equal(context.canReloadFoster(), true);
+  busy = true;
+  assert.equal(context.canReloadFoster(), false);
 });
 
 test("Atletas incluye a administradores y Perfil conserva las opciones nuevas", () => {

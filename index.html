@@ -34,7 +34,8 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-pace-grid .profile-unit{display:block}
 .profile-intensity{display:block;margin-top:2px}
 .profile-pace-note{margin:8px 0 0;font-size:12px}
-.profile-refresh-status:empty{display:none}
+.refresh-status{max-width:540px;margin:8px auto 0;font-size:12px}
+.refresh-status:empty{display:none}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
 .profile-menu>details+details{border-top:1px solid var(--border)}
 .profile-menu>details>summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
@@ -325,7 +326,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .plan-agenda-session{padding:0 0 12px 8px;border-left:2px solid var(--accent-border)}
 .plan-session-blocks{margin:10px 0 0;padding:0;list-style:none}
 .plan-session-blocks li{padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="signature.css?v=6"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><main id="app"></main><nav id="nav" hidden></nav>
+</style><link rel="stylesheet" href="signature.css?v=6"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <div class="screen-lock-layout">
     <div id="screenLockBrand" class="screen-lock-brand" aria-hidden="true"></div>
@@ -341,7 +342,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p class="screen-lock-version">Versión 2026.12.03.6</p>
+    <p class="screen-lock-version">Versión 2026.12.03.7</p>
   </div>
 </dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
@@ -355,6 +356,7 @@ function go(nextPage) {
   if (nextPage !== page && actions[nextPage] && currentProfile) logActivity(actions[nextPage]);
   if (page === 1 || nextPage === 1) planWeekData = null;
   page = nextPage;
+  $("refreshStatus").textContent = "";
   render();
   window.scrollTo(0, 0);
 }
@@ -373,7 +375,7 @@ function go(nextPage) {
 <script src="signature.js?v=4"></script>
 <script src="daily-refresh.js?v=1"></script>
 <script src="running-calculator.js?v=3"></script>
-<script src="athlete-preview.js?v=2"></script>
+<script src="athlete-preview.js?v=3"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -591,7 +593,6 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
         <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel(preview ? profile.theme : undefined)}</button>
       </div>
     </div>
-    ${preview ? "" : '<p id="profileRefreshStatus" class="muted center profile-refresh-status" role="status"></p>'}
     <section class="profile-identity" aria-label="Identidad">
       <button id="profileAvatar" type="button" class="avatar bigavatar" aria-label="Agregar o cambiar foto de perfil">
         <span id="profileAvatarInitials" aria-hidden="true">${safe(profileInitials(profile))}</span>
@@ -628,6 +629,7 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
 }
 
 function showLogin(message = "") {
+  $("refreshStatus").textContent = "";
   developerMode = false;
   adminMode = false;
   adminReportPeriod = "week";
@@ -939,26 +941,25 @@ function restoreRefreshView(token) {
   if (page === 8) adminReportPeriod = view.adminReportPeriod;
 }
 
-function isAthleteProfilePage() {
-  return !adminMode && !developerMode && (page === 3 || page === 4);
-}
-
-async function refreshAthleteProfile() {
+async function refreshCurrentScreen() {
   const profile = currentProfile;
   const button = $("headerRefresh");
   if (!profile || !button || button.disabled || $("screenLock").open) return;
 
-  const version = renderVersion;
-  const stillViewing = () => currentProfile === profile && isAthleteProfilePage() && renderVersion === version;
+  const selectedPage = page;
+  let version = renderVersion;
+  const stillViewing = () => currentProfile === profile && page === selectedPage && renderVersion === version;
   const openOptions = [...document.querySelectorAll("#profileMenu > details[open]")].map(option => option.id);
+  const status = $("refreshStatus");
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  const status = $("profileRefreshStatus");
-  if (status) status.textContent = "Actualizando perfil…";
+  status.textContent = "Actualizando…";
   try {
     const updated = await TF.profile();
     if (!stillViewing()) return;
-    if (!updated || updated.id !== profile.id || updated.mustChangePassword || updated.role !== profile.role) {
+    if (!updated || updated.id !== profile.id || updated.mustChangePassword || updated.role !== profile.role ||
+        (developerMode && !isDeveloper(updated))) {
+      status.textContent = "";
       await loadProfile();
       return;
     }
@@ -966,15 +967,21 @@ async function refreshAthleteProfile() {
     Object.assign(profile, updated);
     profileAvatarRequests.delete(profile);
     applyTheme(profile.theme);
+    let refreshed = true;
+    if (selectedPage === 9 && developerMode) {
+      await Promise.all([refreshActivity(), refreshAthletePreview()]);
+    } else if (selectedPage !== 10) {
+      if (selectedPage === 1) planWeekData = null;
+      version++;
+      refreshed = await render();
+    }
+    if (!stillViewing()) return;
     renderHeader();
-    await render();
-    if (currentProfile !== profile || !isAthleteProfilePage()) return;
     for (const id of openOptions) {
       const option = $(id);
       if (option) option.open = true;
     }
-    const result = $("profileRefreshStatus");
-    if (result) result.textContent = "Perfil actualizado.";
+    status.textContent = selectedPage !== 9 && refreshed ? "Datos actualizados." : "";
   } catch {
     if (!stillViewing()) return;
     const session = await TF.session().catch(() => undefined);
@@ -982,8 +989,8 @@ async function refreshAthleteProfile() {
     if (session === null) {
       screenLock.useAccount(null);
       showLogin("Volvé a iniciar sesión para continuar.");
-    } else if (status) {
-      status.textContent = "No se pudo actualizar el perfil. Volvé a intentar.";
+    } else {
+      status.textContent = "No se pudieron actualizar los datos. Volvé a intentar.";
     }
   } finally {
     button.removeAttribute("aria-busy");
@@ -992,9 +999,7 @@ async function refreshAthleteProfile() {
 }
 
 function refreshApp(automatic = false) {
-  if (!automatic && page === 9 && developerMode) return refreshActivity();
-  if (!automatic && isAthleteProfilePage()) return refreshAthleteProfile();
-  if (!automatic && !window.confirm("¿Querés recargar Team Foster? Vas a volver a esta misma pantalla.")) return;
+  if (!automatic) return refreshCurrentScreen();
   const url = new URL(location.href);
   const token = Date.now().toString();
   if (currentProfile) {
@@ -1012,10 +1017,19 @@ function refreshApp(automatic = false) {
   location.replace(url.href);
 }
 
+function canReloadFoster() {
+  if (!currentProfile || currentProfile.mustChangePassword ||
+      document.querySelector("dialog[open]:not(#screenLock), #invitePasswordForm, [aria-busy=true]")) return false;
+
+  // With Face ID enabled, a new document starts locked. Wait until the
+  // inactivity timer has already locked the current screen.
+  const lockDialog = $("screenLock");
+  return !screenLock.enabled() || (lockDialog.open && !lockDialog.querySelector("[data-unlock]").disabled);
+}
+
 window.startDailyRefresh({
   key: "team-foster-last-refresh-day",
-  canReload: () => Boolean(currentProfile && !currentProfile.mustChangePassword &&
-    !document.querySelector("dialog[open], #invitePasswordForm, [aria-busy=true]")),
+  canReload: canReloadFoster,
   reload: () => refreshApp(true)
 });
 
@@ -1306,6 +1320,7 @@ render = async function() {
   }
 
   let html = "";
+  let loaded = true;
   let nextActivityView;
 
   try {
@@ -1407,6 +1422,7 @@ render = async function() {
     }
 
   } catch (error) {
+    loaded = false;
     html = `
       <article>
         <h2>No se pudieron cargar los datos</h2>
@@ -1479,6 +1495,7 @@ render = async function() {
   bindAdminDues();
   if ($("adminPlanForm")) updateAdminPlanDuration($("adminPlanForm"));
   $("inviteAthleteForm")?.addEventListener("submit", submitAthleteInvite);
+  return loaded;
 };
 
 $("app").addEventListener("submit", submitDues);

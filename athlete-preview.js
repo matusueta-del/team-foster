@@ -29,6 +29,12 @@ function previewMarkup(panel, html) {
   panel.replaceChildren(template.content);
 }
 
+const athletePreviewRefreshers = new WeakMap();
+
+function refreshAthletePreview() {
+  return athletePreviewRefreshers.get($("athletePreview"))?.();
+}
+
 function bindAthletePreview(developer) {
   const select = $("athletePreviewUser");
   const status = $("athletePreviewStatus");
@@ -98,6 +104,7 @@ function bindAthletePreview(developer) {
     }
   }
 
+  athletePreviewRefreshers.set(panel, show);
   select.addEventListener("change", () => {
     tab = "home";
     period = "week";
