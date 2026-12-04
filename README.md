@@ -1,6 +1,11 @@
 # team-foster
 ## Publicación y recuperación
 
+Actualizá la versión visible en el diálogo `screenLock` de `index.html` al
+preparar cada publicación con mejoras. Usá `AAAA.MM.DD.N` con la fecha de
+Argentina. Empezá en 1 para cada fecha y subí el número si hay otra revisión
+el mismo día.
+
 Hacé los cambios en una rama y abrí un pull request a `main`. Revisá los
 archivos cambiados, esperá «Verificar vistas de Team Foster» y probá la
 versión de Cloudflare antes de fusionar. Las vistas previas pueden conectarse
