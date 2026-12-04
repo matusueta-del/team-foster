@@ -8,6 +8,14 @@ function duesByMonth(payments) {
   }
   return byMonth;
 }
+function athleteDuesPending(dues, today) {
+  if (!dues || dues.exempt || !duesAreOpen(today)) return false;
+  const month = today.slice(0, 7);
+  if (month < dues.firstMonth || month <= settledDuesThrough) return false;
+  const current = dues.payments.find(payment => payment.period.slice(0, 7) === month);
+  return !current?.paid && !current?.reported_at;
+}
+
 const duesMoney = new Intl.NumberFormat("es-AR", {
   style: "currency", currency: "ARS", maximumFractionDigits: 2, minimumFractionDigits: 0
 });

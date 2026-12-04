@@ -135,7 +135,8 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps li{margin-block:12px}
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
-.developer-activity-card h2{margin:0}
+.developer-activity-card summary{cursor:pointer;font-weight:700}
+.developer-activity-card details[open] summary{margin-bottom:12px}
 .activity-controls{display:flex;align-items:center;gap:4px;min-width:0}
 .activity-controls select{max-width:145px;padding:6px;min-width:0}
 .activity-controls button{white-space:nowrap}
@@ -215,7 +216,7 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .install-dialog .link{display:block;margin:9px auto 0}
 #screenLock{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--canvas);color:var(--ink)}
 #screenLock::backdrop{background:var(--canvas)}
-.screen-lock-layout{min-height:100%;display:grid;grid-template-rows:auto 1fr;justify-items:center;gap:28px;padding:calc(48px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.screen-lock-layout{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:28px;padding:calc(48px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));text-align:center}
 .screen-lock-brand svg{display:block;width:144px;height:auto}
 .screen-lock-center{align-self:center;width:min(100%,340px)}
 .screen-lock-face{display:block;margin:0 auto 22px;width:76px;height:76px;color:var(--accent)}
@@ -225,6 +226,7 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .screen-lock-center .link{margin-top:10px;min-height:44px}
 .screen-lock-center [role="status"]{margin:10px 0 0}
 .screen-lock-center [role="status"]:empty{margin:0}
+.screen-lock-version{margin:0;font-size:10px;line-height:1.4;color:#76767a;text-align:center}
 :root[data-theme="light"] #app :is(article,.plan-day,.profile-admin){outline:1px solid #86b6cb;outline-offset:-1px}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -330,6 +332,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
+    <p class="screen-lock-version">Versión 2026.12.03.2</p>
   </div>
 </dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
@@ -349,10 +352,10 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-performance"></script>
+<script src="auth.js?v=20261203-preview"></script>
 <script src="athletes.js?v=administracion-8"></script>
-<script src="dues.js?v=20261202-dash"></script>
-<script src="progress.js?v=20261202-views"></script>
+<script src="dues.js?v=20261203-preview"></script>
+<script src="progress.js?v=20261203-lock-version"></script>
 <script src="admin.js?v=20261202-asignaciones"></script>
 <script src="plan-import.js?v=12"></script>
 <script src="notifications.js?v=20261202-daily-close"></script>
@@ -361,6 +364,7 @@ function go(nextPage) {
 <script src="signature.js?v=4"></script>
 <script src="daily-refresh.js?v=1"></script>
 <script src="running-calculator.js?v=1"></script>
+<script src="athlete-preview.js?v=1"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -455,8 +459,8 @@ function profileNotifications(preferences) {
     <p id="devicePushStatus" role="status" class="muted"></p></div>`;
 }
 
-function themeSwitchLabel() {
-  return document.documentElement.dataset.theme === "light"
+function themeSwitchLabel(theme = document.documentElement.dataset.theme) {
+  return theme === "light"
     ? `${profileIcon("moon")} Modo oscuro`
     : `${profileIcon("sun")} Modo claro`;
 }
@@ -514,7 +518,7 @@ function planPacesCard(paces) {
     </article>`;
 }
 
-function profileScreen(profile) {
+function profileScreen(profile, { preview = false } = {}) {
   const menu = [
     ["Datos personales", "user-round", `
       <form id="profilePersonalForm" class="profile-personal-form">
@@ -549,7 +553,7 @@ function profileScreen(profile) {
     ["Configurar widget", "layout-grid", '<div><button type="button" class="link" data-open-widget>¿Qué es un widget?</button></div>'],
     ["Bloqueo de pantalla", "face-scan", `
       <p class="muted">Bloquea la app después de 60 segundos sin actividad. Las notificaciones siguen activas.</p>
-      <button type="button" class="primary" id="toggleScreenLock">${screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
+      <button type="button" class="primary" id="toggleScreenLock">${preview ? "Configuración del dispositivo" : screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
       <p id="screenLockFeedback" role="status" class="muted"></p>`],
     ["Cambiar contraseña", "lock", `
       <form id="profilePasswordForm">
@@ -568,7 +572,7 @@ function profileScreen(profile) {
     <div class="row profile-title">
       <h1>Mi perfil</h1>
       <div class="profile-title-actions">
-        <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel()}</button>
+        <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel(preview ? profile.theme : undefined)}</button>
       </div>
     </div>
     <section class="profile-identity" aria-label="Identidad">
@@ -1093,9 +1097,10 @@ function developerActivityFeed(state) {
 function developerScreen(rows, ownName) {
   const state = { rows: rows ?? [], actor: "", ownName, more: rows?.length === 75, failed: rows == null };
   return { state, html: `<h1>Perfil desarrollador</h1>
-    <article class="developer-activity-card">
+    ${athletePreviewScreen()}
+    <article class="developer-activity-card"><details>
+      <summary>Log</summary>
       <div class="row">
-        <h2>Log</h2>
         <div class="activity-controls">
           <select id="developerActivityUser" aria-label="Filtrar actividad por usuario">${activityUserOptions(state)}</select>
           <button type="button" class="link" id="refreshDeveloperActivity">Actualizar</button>
@@ -1104,7 +1109,7 @@ function developerScreen(rows, ownName) {
       <p class="muted">Desde el 2 de diciembre de 2026 a las 18:00 · Hora argentina.</p>
       <div id="developerActivityFeed" class="developer-activity-feed">${developerActivityFeed(state)}</div>
       <p id="developerActivityStatus" role="status" class="muted"></p>
-    </article>` };
+    </details></article>` };
 }
 
 function paintActivity(state) {
@@ -1241,15 +1246,13 @@ render = async function() {
     if (selectedPage === 0) {
       const today = workoutToday();
       const [start, end] = workoutRange("week", today);
-      const [workouts, dues, planNotice, paces] = await Promise.all([
+      const [workouts, dues, paces] = await Promise.all([
         TF.workouts(p.id, workoutDateKey(start), workoutDateKey(addWorkoutDays(end, 7))),
         duesAreOpen(workoutDateKey(today)) ? TF.payments(p.id).catch(() => null) : null,
-        TF.planNotice().catch(() => null),
         TF.paces(p.id).catch(() => null)
       ]);
-      const current = dues?.payments.find(payment => payment.period.slice(0, 7) === currentDuesMonth());
       html = athleteHomeScreen(p, workouts, today, workoutDateKey(end),
-        !!dues && !dues.exempt && currentDuesMonth() >= dues.firstMonth && currentDuesMonth() > settledDuesThrough && !current?.paid && !current?.reported_at, planNotice, paces);
+        athleteDuesPending(dues, workoutDateKey(today)), paces);
     }
 
     if (selectedPage === 1) {
@@ -1390,6 +1393,7 @@ render = async function() {
     render();
   });
   activityView = nextActivityView;
+  if ($("athletePreviewUser")) bindAthletePreview(p);
   $("developerActivityMore")?.addEventListener("click", () => updateActivity("more"));
   $("refreshDeveloperActivity")?.addEventListener("click", refreshActivity);
   $("developerActivityUser")?.addEventListener("change", filterActivity);
