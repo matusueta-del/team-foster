@@ -124,7 +124,9 @@ let planWeekData = null;
 const planViewSaves = new WeakSet();
 const planDayNames = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
-function planScreen(workouts, today, start, end, savedView, paces) {
+function planScreen(workouts, today, start, end, savedView, paces, {
+  selectedDay = selectedPlanDay, openWorkout = openPlanWorkout, savingView = planViewSaves.has(currentProfile)
+} = {}) {
   const view = Object.hasOwn(planViews, savedView) ? savedView : "today";
   const todayKey = workoutDateKey(today);
   const grouped = new Map();
@@ -138,12 +140,12 @@ function planScreen(workouts, today, start, end, savedView, paces) {
     const key = workoutDateKey(date);
     return { short, date, key, workouts: grouped.get(key) ?? [] };
   });
-  const selected = days.find(day => day.key === selectedPlanDay) ?? days.find(day => day.key === todayKey) ?? days[0];
+  const selected = days.find(day => day.key === selectedDay) ?? days.find(day => day.key === todayKey) ?? days[0];
   const header = `
     <div class="row plan-heading"><h1>Mi plan</h1>
       <details class="plan-view-picker">
         <summary>${profileIcon("layout-grid")} Cambiar vista</summary>
-        <fieldset id="planViewOptions" ${planViewSaves.has(currentProfile) ? "disabled" : ""}><legend class="plan-visually-hidden">Vista del plan</legend>
+        <fieldset id="planViewOptions" ${savingView ? "disabled" : ""}><legend class="plan-visually-hidden">Vista del plan</legend>
           ${Object.entries(planViews).map(([key, label]) => `
             <label><input type="radio" name="planView" value="${key}" ${key === view ? "checked" : ""}> ${label}</label>`).join("")}
           <p class="muted" role="status"></p>
@@ -165,7 +167,7 @@ function planScreen(workouts, today, start, end, savedView, paces) {
         if (workout.is_rest) return `<div class="plan-agenda-row"><small>${label}</small><span>Descanso</span></div>`;
         const distance = workout.planned_km != null ? workoutKm.format(workout.planned_km) + " km"
           : /\s+o\s+/i.test(workout.description ?? "") ? "A elección" : "";
-        const isOpen = openPlanWorkout ? openPlanWorkout === workout.id : day === selected;
+        const isOpen = openWorkout ? openWorkout === workout.id : day === selected;
         return `<details name="foster-plan-agenda" data-plan-workout="${safe(workout.id)}" ${isOpen ? "open" : ""}>
           <summary class="plan-agenda-row"><small>${label}</small>
             <b>${safe(workout.title)}</b><span class="cyan">${distance} ›</span></summary>
@@ -274,7 +276,7 @@ function progressScreen(workouts, period, start, end) {
     </article>` + reset;
 }
 
-function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, planNotice, paces) {
+function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces) {
   const todayKey = workoutDateKey(today);
   const todayWorkouts = workouts.filter(workout => workout.workout_date === todayKey);
   const training = todayWorkouts.filter(workout => !workout.is_rest);
@@ -313,11 +315,6 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, planN
             <button type="button" class="link" onclick="go(2)">Ver progreso ›</button>
           </div>
         </div>
-      </article>` : ""}
-    ${planNotice ? `
-      <article class="row home-notice">
-        <span>${planNotice === "newPlan" ? "Patricio publicó tu nuevo plan" : "Patricio actualizó tu plan"}</span>
-        <button type="button" class="link" onclick="go(1)">Ver plan ›</button>
       </article>` : ""}
     ${duesPending ? `
       <article class="row home-notice">

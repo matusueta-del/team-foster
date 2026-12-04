@@ -38,6 +38,20 @@ window.TeamFosterAuth = {
     return data;
   },
 
+  async developerAthletes() {
+    const { data, error } = await db.rpc("developer_team_foster_athletes");
+    if (error) throw error;
+    return data;
+  },
+
+  async developerAthletePreview(accountId, start, end) {
+    const { data, error } = await db.rpc("developer_team_foster_athlete", {
+      target_athlete: accountId, start_day: start, end_day: end
+    });
+    if (error) throw error;
+    return data;
+  },
+
   async login(identifier, password) {
     const value = identifier.trim();
     const email = value.includes("@") ? value : value.toLowerCase() + "@accounts.team-foster.invalid";
@@ -149,12 +163,6 @@ window.TeamFosterAuth = {
         : status === 503 ? "El servicio de avisos todavía no está disponible."
         : "No se pudo guardar la configuración de avisos. Reintentá.");
     }
-    return data;
-  },
-
-  async planNotice() {
-    const { data, error } = await db.rpc("my_team_foster_plan_notice");
-    if (error) throw error;
     return data;
   },
 

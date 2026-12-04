@@ -135,7 +135,8 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps li{margin-block:12px}
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
-.developer-activity-card h2{margin:0}
+.developer-activity-card summary{cursor:pointer;font-weight:700}
+.developer-activity-card details[open] summary{margin-bottom:12px}
 .activity-controls{display:flex;align-items:center;gap:4px;min-width:0}
 .activity-controls select{max-width:145px;padding:6px;min-width:0}
 .activity-controls button{white-space:nowrap}
@@ -349,10 +350,10 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261202-performance"></script>
+<script src="auth.js?v=20261203-preview"></script>
 <script src="athletes.js?v=administracion-8"></script>
-<script src="dues.js?v=20261202-dash"></script>
-<script src="progress.js?v=20261202-views"></script>
+<script src="dues.js?v=20261203-preview"></script>
+<script src="progress.js?v=20261203-preview"></script>
 <script src="admin.js?v=20261202-asignaciones"></script>
 <script src="plan-import.js?v=12"></script>
 <script src="notifications.js?v=20261202-daily-close"></script>
@@ -361,6 +362,7 @@ function go(nextPage) {
 <script src="signature.js?v=4"></script>
 <script src="daily-refresh.js?v=1"></script>
 <script src="running-calculator.js?v=1"></script>
+<script src="athlete-preview.js?v=1"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
@@ -455,8 +457,8 @@ function profileNotifications(preferences) {
     <p id="devicePushStatus" role="status" class="muted"></p></div>`;
 }
 
-function themeSwitchLabel() {
-  return document.documentElement.dataset.theme === "light"
+function themeSwitchLabel(theme = document.documentElement.dataset.theme) {
+  return theme === "light"
     ? `${profileIcon("moon")} Modo oscuro`
     : `${profileIcon("sun")} Modo claro`;
 }
@@ -514,7 +516,7 @@ function planPacesCard(paces) {
     </article>`;
 }
 
-function profileScreen(profile) {
+function profileScreen(profile, { preview = false } = {}) {
   const menu = [
     ["Datos personales", "user-round", `
       <form id="profilePersonalForm" class="profile-personal-form">
@@ -549,7 +551,7 @@ function profileScreen(profile) {
     ["Configurar widget", "layout-grid", '<div><button type="button" class="link" data-open-widget>¿Qué es un widget?</button></div>'],
     ["Bloqueo de pantalla", "face-scan", `
       <p class="muted">Bloquea la app después de 60 segundos sin actividad. Las notificaciones siguen activas.</p>
-      <button type="button" class="primary" id="toggleScreenLock">${screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
+      <button type="button" class="primary" id="toggleScreenLock">${preview ? "Configuración del dispositivo" : screenLock.enabled() ? "Desactivar bloqueo" : "Activar bloqueo"}</button>
       <p id="screenLockFeedback" role="status" class="muted"></p>`],
     ["Cambiar contraseña", "lock", `
       <form id="profilePasswordForm">
@@ -568,7 +570,7 @@ function profileScreen(profile) {
     <div class="row profile-title">
       <h1>Mi perfil</h1>
       <div class="profile-title-actions">
-        <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel()}</button>
+        <button type="button" class="theme-switch" data-theme-switch>${themeSwitchLabel(preview ? profile.theme : undefined)}</button>
       </div>
     </div>
     <section class="profile-identity" aria-label="Identidad">
@@ -1093,9 +1095,10 @@ function developerActivityFeed(state) {
 function developerScreen(rows, ownName) {
   const state = { rows: rows ?? [], actor: "", ownName, more: rows?.length === 75, failed: rows == null };
   return { state, html: `<h1>Perfil desarrollador</h1>
-    <article class="developer-activity-card">
+    ${athletePreviewScreen()}
+    <article class="developer-activity-card"><details>
+      <summary>Log</summary>
       <div class="row">
-        <h2>Log</h2>
         <div class="activity-controls">
           <select id="developerActivityUser" aria-label="Filtrar actividad por usuario">${activityUserOptions(state)}</select>
           <button type="button" class="link" id="refreshDeveloperActivity">Actualizar</button>
@@ -1104,7 +1107,7 @@ function developerScreen(rows, ownName) {
       <p class="muted">Desde el 2 de diciembre de 2026 a las 18:00 · Hora argentina.</p>
       <div id="developerActivityFeed" class="developer-activity-feed">${developerActivityFeed(state)}</div>
       <p id="developerActivityStatus" role="status" class="muted"></p>
-    </article>` };
+    </details></article>` };
 }
 
 function paintActivity(state) {
@@ -1241,15 +1244,13 @@ render = async function() {
     if (selectedPage === 0) {
       const today = workoutToday();
       const [start, end] = workoutRange("week", today);
-      const [workouts, dues, planNotice, paces] = await Promise.all([
+      const [workouts, dues, paces] = await Promise.all([
         TF.workouts(p.id, workoutDateKey(start), workoutDateKey(addWorkoutDays(end, 7))),
         duesAreOpen(workoutDateKey(today)) ? TF.payments(p.id).catch(() => null) : null,
-        TF.planNotice().catch(() => null),
         TF.paces(p.id).catch(() => null)
       ]);
-      const current = dues?.payments.find(payment => payment.period.slice(0, 7) === currentDuesMonth());
       html = athleteHomeScreen(p, workouts, today, workoutDateKey(end),
-        !!dues && !dues.exempt && currentDuesMonth() >= dues.firstMonth && currentDuesMonth() > settledDuesThrough && !current?.paid && !current?.reported_at, planNotice, paces);
+        athleteDuesPending(dues, workoutDateKey(today)), paces);
     }
 
     if (selectedPage === 1) {
@@ -1390,6 +1391,7 @@ render = async function() {
     render();
   });
   activityView = nextActivityView;
+  if ($("athletePreviewUser")) bindAthletePreview(p);
   $("developerActivityMore")?.addEventListener("click", () => updateActivity("more"));
   $("refreshDeveloperActivity")?.addEventListener("click", refreshActivity);
   $("developerActivityUser")?.addEventListener("change", filterActivity);
