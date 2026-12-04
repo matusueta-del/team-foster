@@ -71,7 +71,7 @@ test("Actualizar refresca cada modo sin recargar y conserva el estado de la pant
     loadProfile() { assert.fail("No debe reiniciar la sesión"); },
     location: { replace() { assert.fail("No debe recargar la aplicación"); } }
   });
-  vm.runInContext(functionSource("async function refreshCurrentScreen()", "window.startVersionRefresh"), context);
+  vm.runInContext(functionSource("async function refreshCurrentScreen()", "const checkFosterVersion"), context);
   for (const page of [0, 1, 2, 3, 4, 10, 5, 6, 7, 8, 9]) {
     context.page = page;
     context.adminMode = page >= 5 && page <= 8;
@@ -376,4 +376,29 @@ test("la firma de MatiSueta enlaza a WhatsApp solo en Ayuda", () => {
   assert.match(login, /<span class="ms-wordmark">/);
   assert.doesNotMatch(login, /href=/);
   assert.match(html, /class="ms-signature-login">\$\{fosterSignature\(\)\}/);
+});
+
+test("volver a la PWA comprueba la versión antes del siguiente control periódico", async () => {
+  const events = {};
+  let latest = "2026.12.04.11";
+  let fetches = 0;
+  let prompts = 0;
+  const context = vm.createContext({
+    window: { addEventListener() {} },
+    document: { hidden: false, addEventListener: (event, callback) => { events[event] = callback; } },
+    navigator: { onLine: true }, location: { href: "https://example.com/" }, URL,
+    DOMParser: class { parseFromString() { return { getElementById: () => ({ textContent: "Versión " + latest }) }; } },
+    setInterval: callback => { events.interval = callback; },
+    fetch: async () => { fetches++; return { ok: true, text: async () => "" }; },
+    options: { installedVersion: "Versión 2026.12.04.11", canPrompt: () => true, prompt: () => { prompts++; } }
+  });
+  const checkNow = vm.runInContext(read("daily-refresh.js") + "\nwindow.startVersionRefresh(options)", context);
+  await checkNow();
+  assert.equal(prompts, 0);
+  latest = "2026.12.04.12";
+  await events.interval();
+  assert.equal(fetches, 1);
+  await events.visibilitychange();
+  assert.equal(fetches, 2);
+  assert.equal(prompts, 1);
 });

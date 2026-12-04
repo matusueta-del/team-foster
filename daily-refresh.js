@@ -4,6 +4,7 @@ window.startVersionRefresh = ({ installedVersion, canPrompt, prompt, reload }) =
   const versionNumber = text => text?.trim().match(/^Versión (\d{4}\.\d{2}\.\d{2}\.\d+)$/)?.[1];
   const installed = versionNumber(installedVersion);
   let nextVersionCheck = 0;
+  let checkingVersion = false;
   let hasNewVersion = false;
   let prompting = false;
 
@@ -14,9 +15,10 @@ window.startVersionRefresh = ({ installedVersion, canPrompt, prompt, reload }) =
     return !document.hidden && navigator.onLine !== false && !edited.size && !prompting && canPrompt();
   }
 
-  async function check() {
+  async function check(force = false) {
     if (!shouldPrompt()) return;
-    if (installed && !hasNewVersion && Date.now() >= nextVersionCheck) {
+    if (installed && !hasNewVersion && !checkingVersion && (force || Date.now() >= nextVersionCheck)) {
+      checkingVersion = true;
       nextVersionCheck = Date.now() + 5 * 60_000;
       try {
         const response = await fetch(new URL("./", location.href), { cache: "no-store" });
@@ -25,7 +27,11 @@ window.startVersionRefresh = ({ installedVersion, canPrompt, prompt, reload }) =
           const latest = versionNumber(page.getElementById("installedVersion")?.textContent);
           if (latest) hasNewVersion = latest.localeCompare(installed, "en", { numeric: true }) > 0;
         }
-      } catch {}
+      } catch {
+        // A connection failure can be retried on the next foreground event.
+      } finally {
+        checkingVersion = false;
+      }
     }
     if (!hasNewVersion || !shouldPrompt()) return;
 
@@ -42,8 +48,10 @@ window.startVersionRefresh = ({ installedVersion, canPrompt, prompt, reload }) =
 
   document.addEventListener("input", noteEdit);
   document.addEventListener("change", noteEdit);
-  document.addEventListener("visibilitychange", check);
-  window.addEventListener("pageshow", check);
-  window.addEventListener("online", check);
+  const checkNow = () => check(true);
+  document.addEventListener("visibilitychange", checkNow);
+  window.addEventListener("pageshow", checkNow);
+  window.addEventListener("online", checkNow);
   setInterval(check, 60_000);
+  return checkNow;
 };
