@@ -354,9 +354,22 @@ window.TeamFosterAuth = {
     }
   },
 
+  async duesEnabled() {
+    const { data, error } = await db.rpc("team_foster_dues_enabled");
+    if (error) throw error;
+    return data === true;
+  },
+
+  async setDuesEnabled(enabled) {
+    const { data, error } = await db.rpc("developer_set_team_foster_dues", { requested_enabled: enabled });
+    if (error) throw error;
+    return data === true;
+  },
+
   async saveAthlete(fields) {
     await this.requireAdmin();
-    const { error } = await db.rpc("admin_update_athlete_profile", fields);
+    const { error } = await db.rpc(Object.hasOwn(fields, "november_paid")
+      ? "admin_update_athlete_with_legacy_dues" : "admin_update_athlete_profile", fields);
     if (error) throw error;
     this.recordActivity("athlete_updated").catch(() => {});
   },
@@ -421,13 +434,13 @@ window.TeamFosterAuth = {
     const firstMonth = duesFirstMonth(profile.accountCreatedAt);
     if (profile.dues_exempt) return { exempt: true, payments: [], firstMonth };
 
-    const { data, error } = await db
+    const [{ data, error }, rate] = await Promise.all([db
       .from("payments")
       .select("period,amount,paid,reported_at")
       .eq("athlete_id", accountId)
-      .order("period", { ascending: false });
+      .order("period", { ascending: false }), db.rpc("team_foster_current_dues_rate")]);
     if (error) throw error;
-    return { exempt: false, payments: data, firstMonth };
+    return { exempt: false, payments: data, firstMonth, rate: rate.data };
   },
 
   async reportDuesPayment(accountId, month) {

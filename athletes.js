@@ -15,7 +15,7 @@ function athleteReferencePaces(athlete, plans, today) {
   }), { ...baseline });
 }
 
-function athletePanel(athletes, plans, escapeHtml) {
+function athletePanel(athletes, plans, escapeHtml, legacyDues = null) {
   const back = '<button type="button" class="link" data-athlete-admin="list">‹ Volver a Atletas</button>';
   if (athleteAdminPage === "invite") return `${back}
     <h1>Invitar atleta</h1>
@@ -78,6 +78,13 @@ function athletePanel(athletes, plans, escapeHtml) {
           <p><label>Grupo<select name="group_number"><option value="">Sin grupo</option>${groupOptions(athlete.group_number)}</select></label></p>
           <p><label class="admin-check"><input type="checkbox" name="active" ${athlete.active ? "checked" : ""}> Cuenta activa</label></p>
           <p><label class="admin-check"><input type="checkbox" name="exempt" ${athlete.dues_exempt ? "checked" : ""}> Liberado de cuota</label></p>
+          ${legacyDues ? `<fieldset data-legacy-dues ${athlete.dues_exempt || athlete.group_number == null ? "hidden disabled" : ""}>
+            <legend>Cuotas anteriores</legend>
+            ${[["november_paid", "2026-11"], ["december_paid", "2026-12"]].map(([name, month]) =>
+              `<label class="admin-check"><input type="checkbox" name="${name}"
+                ${legacyDues.payments.some(payment => payment.period.startsWith(month) && payment.paid) ? "checked" : ""}>
+                ${duesMonthName(month)} pagada</label>`).join("")}
+          </fieldset>` : ""}
           <button type="submit" class="primary">Guardar cambios</button>
           <p role="status" class="muted"></p>
         </form>
@@ -160,11 +167,14 @@ async function submitAthleteAdmin(event) {
       return;
     }
     if (athleteId) {
+      const legacy = form.querySelector("[data-legacy-dues]");
       await TF.saveAthlete({
         target_athlete: athleteId, athlete_name: fields.get("full_name").trim(),
         athlete_group: fields.get("group_number") === "" ? null : Number(fields.get("group_number")),
         athlete_active: fields.has("active"), athlete_exempt: fields.has("exempt"),
-        athlete_alias: fields.get("plan_alias").trim()
+        athlete_alias: fields.get("plan_alias").trim(),
+        ...(legacy && !legacy.disabled ? { november_paid: fields.has("november_paid"),
+          december_paid: fields.has("december_paid") } : {})
       });
       status.textContent = "Cambios guardados.";
       return;

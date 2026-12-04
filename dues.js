@@ -57,16 +57,20 @@ function duesMonthName(month) {
 }
 
 function duesState(payment) {
-  if (!payment) return '<span class="dues-state muted">Sin registrar</span>';
+  if (!payment) return '<span class="dues-state dues-pending">Impaga</span>';
   if (payment.paid) return '<span class="dues-state dues-paid">✓ Pagada</span>';
   if (payment.reported_at) return '<span class="dues-state dues-review">En revisión</span>';
-  return '<span class="dues-state dues-pending">Pendiente</span>';
+  return '<span class="dues-state dues-pending">Impaga</span>';
 }
 
-function duesPaymentAction(payment, month) {
+function duesPaymentAction(payment, month, olderUnpaid = []) {
   if (payment?.paid) return "";
   if (payment?.reported_at) {
     return '<p class="muted">Informaste el pago. Está pendiente de confirmación.</p>';
+  }
+  if (olderUnpaid.length) {
+    return `<button class="primary" type="button" disabled>Informar pago</button>
+      <p class="muted">Para informar este mes, primero tienen que estar confirmadas las cuotas anteriores.</p>`;
   }
   return `
     <form data-dues-action="report" data-month="${safe(month)}">
@@ -88,14 +92,17 @@ function athleteDuesHistoryRows(months, payments) {
   }).join("");
 }
 
-function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
+function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth, rate = null }) {
   if (exempt) return '<article class="dues-clear"><h2>Al día</h2></article>';
 
-  const months = duesMonths(currentDuesMonth(), firstMonth);
+  const recordedStart = payments.map(payment => payment.period.slice(0, 7)).filter(month => month > settledDuesThrough).sort()[0];
+  const months = duesMonths(currentDuesMonth(), recordedStart && recordedStart < firstMonth ? recordedStart : firstMonth);
   const [currentMonth, ...history] = months;
   if (!currentMonth) return `<article><h2>Tu primer abono</h2><p>${duesMonthName(firstMonth)}</p></article>`;
   const byMonth = duesByMonth(payments);
   const current = byMonth.get(currentMonth);
+  const amount = current?.amount ?? rate;
+  const olderUnpaid = currentMonth < "2027-01" ? [] : history.filter(month => !byMonth.get(month)?.paid);
   const recent = history.slice(0, 3);
   const older = history.slice(3);
 
@@ -103,8 +110,8 @@ function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
     <article>
       <small>ABONO DEL MES</small>
       <div class="row"><h2>${duesMonthName(currentMonth)}</h2>${duesState(current)}</div>
-      ${current?.amount != null ? `<p class="metric dues-amount">${duesMoney.format(current.amount)}</p>` : ""}
-      ${duesPaymentAction(current, currentMonth)}
+      ${amount != null ? `<p class="metric dues-amount">${duesMoney.format(amount)}</p>` : ""}
+      ${duesPaymentAction(current, currentMonth, olderUnpaid)}
     </article>
     <details class="dues-history-toggle">
       <summary>Historial de pagos</summary>
@@ -159,15 +166,15 @@ let adminDuesGroup = "";
 let adminDuesStatus = "";
 
 function adminDuesDirectory(athletes, payments, starts) {
+  athletes = athletes.filter(athlete => !athlete.dues_exempt);
   const byId = new Map(payments.map(payment => [payment.athlete_id, payment]));
   const stateFor = athlete => {
-    if (athlete.dues_exempt) return "Liberado";
-    if (adminDuesMonth < (starts.get(athlete.id) ?? firstDuesMonth)) return "Todavía no corresponde";
-    if (adminDuesMonth <= settledDuesThrough) return "Pagada";
     const payment = byId.get(athlete.id);
-    return !payment ? "Sin registrar" : payment.paid ? "Pagada" : payment.reported_at ? "En revisión" : "Pendiente";
+    if (!payment && adminDuesMonth < (starts.get(athlete.id) ?? firstDuesMonth)) return "Todavía no corresponde";
+    if (adminDuesMonth <= settledDuesThrough) return "Pagada";
+    return payment?.paid ? "Pagada" : payment?.reported_at ? "En revisión" : "Impaga";
   };
-  const options = ["En revisión", "Pendiente", "Pagada", "Liberado", "Sin registrar", "Todavía no corresponde"];
+  const options = ["En revisión", "Impaga", "Pagada", "Todavía no corresponde"];
   return `
     <h2>Cuotas por atleta</h2>
     <input id="adminDuesSearch" type="search" aria-label="Buscar atleta" placeholder="Buscar atleta" value="${safe(adminDuesSearch)}">
@@ -220,8 +227,10 @@ function bindAdminDues() {
     try {
       const { exempt, payments } = await TF.adminAthleteDetails(row.dataset.duesAthlete);
       const byMonth = duesByMonth(payments);
+      const recordedStart = payments.map(payment => payment.period.slice(0, 7)).filter(month => month > settledDuesThrough).sort()[0];
+      const start = [row.dataset.firstMonth, recordedStart].filter(Boolean).sort()[0];
       history.innerHTML = exempt ? "<p>Liberado de cuota</p>"
-        : duesMonths(currentDuesMonth(), row.dataset.firstMonth).map(month => {
+        : duesMonths(currentDuesMonth(), start).map(month => {
           const payment = byMonth.get(month);
           return `<div class="row"><span>${duesMonthName(month)}${payment?.amount != null ? `<small>${duesMoney.format(payment.amount)}</small>` : ""}</span>
             ${duesState(payment)}</div>`;
@@ -306,8 +315,9 @@ async function submitDues(event) {
       return;
     }
     if (form.isConnected && currentProfile === profile) await render();
-  } catch {
-    status.textContent = "No se pudo guardar el cambio. Reintentá.";
+  } catch (error) {
+    status.textContent = error.code === "P0001"
+      ? "Primero deben confirmarse las cuotas anteriores." : "No se pudo guardar el cambio. Reintentá.";
   } finally {
     button.disabled = false;
   }
