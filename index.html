@@ -239,6 +239,8 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .screen-lock-center .link{margin-top:10px;min-height:44px}
 .screen-lock-center [role="status"]{margin:10px 0 0}
 .screen-lock-center [role="status"]:empty{margin:0}
+.version-logo{display:inline-flex;align-items:center;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+.version-logo:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
 .screen-lock-version{margin:0;font-size:10px;line-height:1.4;color:#76767a;text-align:center}
 :root[data-theme="light"] #app :is(article,.plan-day,.profile-admin){outline:1px solid #86b6cb;outline-offset:-1px}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.admin-dues-filters select{font-size:16px}
@@ -345,8 +347,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p class="screen-lock-version">Versión 2026.12.04.5</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.6</p>
   </div>
+</dialog>
+<dialog id="appVersionDialog" class="install-dialog center" aria-labelledby="appVersionTitle" aria-describedby="appVersionValue">
+  <h2 id="appVersionTitle">Team Foster</h2>
+  <p id="appVersionValue"></p>
+  <form method="dialog"><button type="submit" class="link" autofocus>Cerrar</button></form>
 </dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
 const installInviteLink = new URL(location.href).searchParams.has("invite_token") ||
@@ -400,6 +407,15 @@ let duesBadgeTimer;
 const originalHeader = document.querySelector("header");
 const originalNav = document.getElementById("nav");
 const logo = originalHeader.querySelector("svg").outerHTML;
+const versionLogo = `<button type="button" class="version-logo" aria-label="Ver versión instalada"
+  aria-haspopup="dialog" onclick="showAppVersion()">${logo}</button>`;
+
+function showAppVersion() {
+  const dialog = $("appVersionDialog");
+  $("appVersionValue").textContent = $("installedVersion").textContent;
+  if (!dialog.open) dialog.showModal();
+}
+
 $("screenLockBrand").innerHTML = logo;
 
 const isAdmin = profile => profile?.active === true && profile.role === "admin" && !profile.mustChangePassword;
@@ -682,7 +698,7 @@ function showLogin(message = "") {
     <div class="login-layout">
     <div class="center login-intro">
       <div class="login-mark">
-        ${logo}
+        ${versionLogo}
       </div>
       <h1>Bienvenido al equipo</h1>
       <p class="muted">Tu entrenamiento, en un solo lugar.</p>
@@ -1077,7 +1093,7 @@ async function showHeaderAvatar(profile) {
 function renderHeader() {
   const p = currentProfile;
   originalHeader.innerHTML = `
-    ${logo}
+    ${versionLogo}
     ${isAdmin(p) ? `
       <div class="admin-modes" role="group" aria-label="Modo de la app">
         <button class="admin-mode" type="button" aria-label="Administrador" title="Administrador"
