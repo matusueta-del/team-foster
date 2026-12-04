@@ -138,6 +138,8 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .setup-steps li{margin-block:12px}
 .setup-steps .link{padding-inline:0}
 .setup-theme select{margin-block:8px}
+.preview-avatar{position:relative;flex:none;overflow:hidden}
+.preview-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .developer-activity-card summary{cursor:pointer;font-weight:700}
 .developer-activity-card details[open] summary{margin-bottom:12px}
 .activity-controls{display:flex;align-items:center;gap:4px;min-width:0}
@@ -367,7 +369,7 @@ function go(nextPage) {
 <script src="signature.js?v=4"></script>
 <script src="daily-refresh.js?v=1"></script>
 <script src="running-calculator.js?v=2"></script>
-<script src="athlete-preview.js?v=1"></script>
+<script src="athlete-preview.js?v=2"></script>
 <script>
 const TF = window.TeamFosterAuth;
 const supportWhatsApp = "https://wa.me/5492477550909";
