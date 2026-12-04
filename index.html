@@ -35,14 +35,13 @@ header>svg,header>.avatar{flex-shrink:0}
 .profile-intensity{display:block;margin-top:2px}
 .profile-pace-note{margin:8px 0 0;font-size:12px}
 .profile-menu{padding:0 16px;scroll-margin-top:12px}
-.profile-menu details+details{border-top:1px solid var(--border)}
-.profile-menu summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
-.profile-menu summary,.profile-dues-link{min-height:47px;cursor:pointer;list-style:none}
-.profile-dues-link{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;color:inherit;padding:0;border-bottom:1px solid var(--border);font:inherit;cursor:pointer}
-.profile-menu summary::-webkit-details-marker{display:none}
-.profile-menu summary .profile-arrow{margin-left:auto;color:var(--secondary);width:16px;height:16px}
-.profile-menu details[open] summary .profile-arrow{transform:rotate(90deg)}
-.profile-menu details>div,.profile-menu details>form{padding-bottom:14px}
+.profile-menu>details+details{border-top:1px solid var(--border)}
+.profile-menu>details>summary,.profile-admin,.profile-logout{display:flex;align-items:center;gap:12px}
+.profile-menu>details>summary{min-height:47px;cursor:pointer;list-style:none}
+.profile-menu>details>summary::-webkit-details-marker{display:none}
+.profile-menu>details>summary .profile-arrow{margin-left:auto;color:var(--secondary);width:16px;height:16px}
+.profile-menu>details[open]>summary .profile-arrow{transform:rotate(90deg)}
+.profile-menu>details>div,.profile-menu>details>form{padding-bottom:14px}
 .profile-admin{width:100%;border:0;background:var(--surface);border-radius:18px;color:var(--ink);padding:15px 16px;text-align:left}
 .profile-admin .profile-icon:last-child{margin-left:auto}
 .profile-logout{margin:14px auto 0;padding:10px;border:0;background:none;color:var(--danger)}
@@ -358,8 +357,8 @@ function go(nextPage) {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=20261203-preview"></script>
 <script src="athletes.js?v=administracion-8"></script>
-<script src="dues.js?v=20261203-preview"></script>
-<script src="progress.js?v=20261203-lock-version"></script>
+<script src="dues.js?v=20261203-profile-abono"></script>
+<script src="progress.js?v=20261203-profile-abono"></script>
 <script src="admin.js?v=20261202-asignaciones"></script>
 <script src="plan-import.js?v=12"></script>
 <script src="notifications.js?v=20261202-daily-close"></script>
@@ -445,7 +444,7 @@ const notificationOptions = [
   ["newPlan", "Nuevo plan", "Cuando Patricio publique tu plan."],
   ["planChanges", "Cambios en el plan", "Cuando modifique un entrenamiento publicado."],
   ["dailyWorkout", "Recordatorio diario de entrenamiento", "Te avisa qué entrenamiento toca hoy."],
-  ["unpaidDues", "Aviso de cuota", "Solo si la cuota todavía figura impaga."]
+  ["unpaidDues", "Aviso de abono", "Solo si el abono mensual todavía figura impago."]
 ];
 
 function profileNotifications(preferences) {
@@ -522,7 +521,9 @@ function planPacesCard(paces) {
     </article>`;
 }
 
-function profileScreen(profile, { preview = false } = {}) {
+const openProfileDues = new WeakSet();
+
+function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
   const menu = [
     ["Datos personales", "user-round", `
       <form id="profilePersonalForm" class="profile-personal-form">
@@ -595,10 +596,15 @@ function profileScreen(profile, { preview = false } = {}) {
       <p class="muted profile-coach">Entrenador: Patricio Foster</p>
     </section>
     <article id="profileMenu" class="profile-menu" aria-label="Menú de perfil">
-      <button type="button" class="profile-dues-link" onclick="go(3)">
-        <svg class="profile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${icons[3]}</svg>
-        <span>Cuotas</span>${profileIcon("chevron-right", "profile-arrow")}
-      </button>
+      <details id="profileDues" ${duesOpen ? "open" : ""}>
+        <summary>
+          <svg class="profile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${icons[3]}</svg>
+          <span>Abono mensual</span>${profileIcon("chevron-right", "profile-arrow")}
+        </summary>
+        <div id="profileDuesContent" aria-live="polite">${duesAreOpen(workoutDateKey(workoutToday()))
+          ? (preview ? '<p class="muted">El detalle del abono se consulta en la sesión del atleta.</p>' : "")
+          : '<p>Disponible desde el 1 de enero de 2027. Hasta entonces, seguí manejando el abono como siempre.</p>'}</div>
+      </details>
       ${menu.map(([label, icon, content]) => `
         <details id="profile-option-${icon}">
           <summary>
@@ -1231,8 +1237,8 @@ render = async function() {
     : names.map((name, index) => index === 3 ? [10, "Calculadora", profileIcons.calculator] : [index, name, icons[index]]);
   originalNav.setAttribute("aria-label", adminMode ? "Menú administrador" : "Menú atleta");
   originalNav.innerHTML = entries.map(([target, name, icon]) => `
-    <button type="button" class="${selectedPage === target ? "on" : ""}"
-      ${selectedPage === target ? 'aria-current="page"' : ""}
+    <button type="button" class="${(selectedPage === 3 ? target === 4 : selectedPage === target) ? "on" : ""}"
+      ${(selectedPage === 3 ? target === 4 : selectedPage === target) ? 'aria-current="page"' : ""}
       onclick="go(${target})">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${name}
@@ -1289,15 +1295,10 @@ render = async function() {
       html = progressScreen(workouts, period, start, end);
     }
 
-    if (selectedPage === 3) {
-      html = '<button type="button" class="link" onclick="go(4)">‹ Volver a Perfil</button>' +
-        (duesAreOpen(workoutDateKey(workoutToday())) ? athleteDuesScreen(await TF.payments(p.id)) : duesLaunchNotice());
-    }
-
     if (selectedPage === 10) html = runningCalculatorScreen();
 
-    if (selectedPage === 4) {
-      html = profileScreen(p);
+    if (selectedPage === 3 || selectedPage === 4) {
+      html = profileScreen(p, { duesOpen: selectedPage === 3 || openProfileDues.has(p) });
     }
 
     if (selectedPage === 9) {
@@ -1368,7 +1369,7 @@ render = async function() {
 
   const compactPlan = selectedPage === 1 && p.planView !== "agenda";
   $("app").classList.toggle("plan-today", compactPlan);
-  $("app").innerHTML = html + (compactPlan || selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
+  $("app").innerHTML = html + (compactPlan || selectedPage === 3 || selectedPage === 4 || selectedPage === 0 || adminMode || developerMode ? "" :
     '<p class="demo">TEAM FOSTER · RUNNING TEAM</p>');
 
   if ($("runningCalculator")) bindRunningCalculator($("runningCalculator"));
@@ -1387,6 +1388,7 @@ render = async function() {
     }, 30000);
   }
   if ($("profilePersonalForm")) bindProfileDetails(p);
+  if ($("profileDues")) bindProfileDues(p, $("profileDues"), $("profileDuesContent"));
   $("profileHelp")?.addEventListener("toggle", event => {
     if (!event.currentTarget.open) return;
     logActivity("help_opened");
