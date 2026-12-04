@@ -284,3 +284,39 @@ test("los formatos reales de Pato separan el descanso de los ritmos comunes o in
   assert.equal(imanol.paces.ccm, "4:20");
   assert.equal(imanol.paces.ccr, "4:10");
 });
+
+test("los ritmos individuales solo se vinculan a una coincidencia única", () => {
+  const member = (planMember, name, alias) => ({ dataset: { planMember, name, alias } });
+  const context = vm.createContext({
+    people: [member("a", "Carlos Báez", "Carlitos Báez"), member("b", "Ana Pérez", "")]
+  });
+  vm.runInContext(read("plan-import.js"), context);
+  assert.equal(vm.runInContext('matchImportedPlanMember("Carlitos Baez", people)', context), "a");
+  assert.equal(vm.runInContext('matchImportedPlanMember(" ANA  PEREZ ", people)', context), "b");
+  assert.equal(vm.runInContext('matchImportedPlanMember("Carlitos", people)', context), "");
+  context.people.push(member("c", "Carlitos Báez", ""));
+  assert.equal(vm.runInContext('matchImportedPlanMember("Carlitos Baez", people)', context), "");
+});
+
+test("el bloque aeróbico al final asigna a Carlos los tres ritmos de su fila", () => {
+  const context = vm.createContext({ lines: [
+    "Lunes: 4 kms CCS + 6 kms CCM + 2 kms CCR",
+    "Martes: 8 kms CCS",
+    "Miércoles: 4 kms EC", "10 x 200 progresivos x 200 regenerativos", "2 kms reg",
+    "Jueves: Descanso",
+    "Viernes: 6 kms reg",
+    "Sábado: 12 kms CCS o 5000 pista AAP",
+    "Domingo: Descanso",
+    "Ritmos Aeróbicos", "CCS/CCM/CCR",
+    "Fede/Mati 4:30 / 4:10 / 4:00",
+    "Guille/Jose/Ima 4:40 / 4:20 / 4:10",
+    "Bebe 4:45 / 4:25 / 4:15",
+    "Álvaro/Carlos/Giuli/Pato 4:50 / 4:30 / 4:20",
+    "Sonia D 4:55 / 4:35 / 4:25"
+  ] });
+  vm.runInContext(read("progress.js") + "\n" + read("plan-import.js"), context);
+  const result = vm.runInContext("parsePlanDays(lines, 7)", context);
+  assert.equal(result.days.length, 7);
+  const carlos = result.assignments.find(row => row.alias === "Carlos");
+  assert.deepEqual({ ...carlos.paces }, { ccs: "4:50", ccm: "4:30", ccr: "4:20" });
+});

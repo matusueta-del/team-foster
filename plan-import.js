@@ -1,4 +1,14 @@
 const normalizePlanLabel = text => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+function matchImportedPlanMember(alias, people) {
+  const normalize = value => normalizePlanLabel(value ?? "").replace(/\s+/g, " ");
+  const label = normalize(alias);
+  if (!label) return "";
+  const matches = people.filter(({ dataset }) =>
+    normalize(dataset.alias) === label || normalize(dataset.name) === label);
+  return matches.length === 1 ? matches[0].dataset.planMember : "";
+}
+
 const importedPlanWeekdays = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
 const importedPlanAlternatives = /\b(?:o|alternativas?|opciones?)\b/;
@@ -274,10 +284,20 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
 function previewPlanImport(form) {
   const status = form.querySelector("[data-import-status]");
   const assignments = form.querySelector("[data-import-assignments]");
+  const source = form.querySelector("[data-plan-import-text]").value;
+  const people = [...form.querySelectorAll("[data-plan-member]")];
+  const linked = new Map();
   let parsed;
   try {
-    parsed = importPlanText(form.querySelector("[data-plan-import-text]").value, planAdminStart, planAdminGroup,
-      Number(form.elements.duration.value));
+    parsed = importPlanText(source, planAdminStart, planAdminGroup, Number(form.elements.duration.value));
+    for (const { alias, paces } of parsed.assignments) {
+      const id = matchImportedPlanMember(alias, people);
+      if (!id) continue;
+      if (linked.has(id) && JSON.stringify(linked.get(id)) !== JSON.stringify(paces)) {
+        throw new Error(`Hay dos filas con ritmos distintos para ${alias}. Revisá el texto del plan.`);
+      }
+      linked.set(id, paces);
+    }
   } catch (error) {
     status.textContent = error.message;
     return;
@@ -300,21 +320,26 @@ function previewPlanImport(form) {
     for (const [key, value] of Object.entries(parsed.groupPaces)) form.elements[key].value = value;
     form.querySelectorAll("[data-individual-pace]").forEach(input => { input.value = ""; });
   }
-  const people = [...form.querySelectorAll("[data-plan-member]")];
+  for (const person of people) {
+    const paces = linked.get(person.dataset.planMember);
+    if (!paces) continue;
+    for (const input of person.querySelectorAll("[data-individual-pace]")) {
+      input.value = paces[input.dataset.individualPace];
+    }
+  }
+  form.dataset.reviewedPlanText = source;
   assignments.replaceChildren();
   const individualAliases = new Set(parsed.assignments.map(({ alias }) => normalizePlanLabel(alias)));
   const review = [
-    ...parsed.assignments,
+    ...parsed.assignments.filter(({ alias }) => !matchImportedPlanMember(alias, people)),
     ...parsed.roster.filter(alias => !individualAliases.has(normalizePlanLabel(alias))).map(alias => ({ alias }))
   ];
   if (!review.length) people.forEach(person => review.push({
     alias: person.dataset.alias || person.dataset.name,
     memberId: person.dataset.planMember
   }));
+  let pendingPaces = 0;
   review.forEach(({ alias, paces, memberId }) => {
-    const normalizedAlias = normalizePlanLabel(alias);
-    const matches = people.filter(person =>
-      person.dataset.alias && normalizePlanLabel(person.dataset.alias) === normalizedAlias);
     const label = document.createElement("label");
     label.className = "plan-import-alias";
     label.textContent = paces ? `${alias} · ${paces.ccs} / ${paces.ccm} / ${paces.ccr}` : alias;
@@ -323,7 +348,8 @@ function previewPlanImport(form) {
     select.add(new Option("Elegir atleta", ""));
     people.forEach(person => select.add(new Option(person.dataset.name, person.dataset.planMember)));
     select.add(new Option("Omitir en este plan", "__ignore"));
-    select.value = memberId ?? (matches.length === 1 ? matches[0].dataset.planMember : "__ignore");
+    select.value = memberId ?? (matchImportedPlanMember(alias, people) || (paces ? "" : "__ignore"));
+    if (paces && !select.value) pendingPaces++;
     label.appendChild(select);
     assignments.appendChild(label);
   });
@@ -331,5 +357,7 @@ function previewPlanImport(form) {
   status.textContent = `${parsed.days.length} días preparados.` +
     (parsed.groupPaces ? " Se cargaron los ritmos comunes del grupo." : "") +
     (needsDistance ? ` Revisá ${needsDistance === 1 ? "el día sin distancia calculada" : "los " + needsDistance + " días sin distancia calculada"}.` : "") +
-    (review.length ? " Revisá los integrantes y sus asignaciones antes de publicar." : " Este grupo no tiene integrantes activos.");
+    (linked.size ? ` Ritmos individuales cargados automáticamente para ${linked.size} atletas.` : "") +
+    (pendingPaces ? ` Hay ${pendingPaces} filas de ritmos individuales por vincular u omitir.` : "") +
+    (review.length ? " Revisá los integrantes y sus asignaciones antes de publicar." : people.length ? "" : " Este grupo no tiene integrantes activos.");
 }

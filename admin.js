@@ -194,6 +194,12 @@ async function submitAdminPlan(event) {
   const publish = event.submitter?.value === "publish";
   const status = event.submitter?.closest("[data-plan-import-confirm]")?.querySelector("[data-plan-save-status]")
     ?? form.querySelector(":scope > [data-plan-save-status]");
+  const source = form.querySelector("[data-plan-import-text]").value;
+  if (source.trim() && source !== form.dataset.reviewedPlanText) {
+    previewPlanImport(form);
+    status.textContent = "Revisá el resultado de la importación antes de guardar.";
+    return;
+  }
   const duration = Number(form.elements.duration.value);
   const days = [...form.querySelectorAll("[data-index]")].filter(row => Number(row.dataset.index) < duration).flatMap(row => {
     const rest = row.querySelector('[name="rest"]').checked;
