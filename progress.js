@@ -318,8 +318,8 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
       </article>` : ""}
     ${duesPending ? `
       <article class="row home-notice">
-        <span>Tu cuota está pendiente</span>
-        <button type="button" class="link" onclick="go(3)">Ver cuotas ›</button>
+        <span>Tu abono mensual está pendiente</span>
+        <button type="button" class="link" onclick="go(3)">Ver abono ›</button>
       </article>` : ""}
   `;
 }

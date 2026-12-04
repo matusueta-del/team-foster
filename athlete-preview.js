@@ -48,7 +48,6 @@ function bindAthletePreview(developer) {
     if (!isCurrent()) return;
     const revision = ++request;
     const selected = select.value;
-    const name = select.selectedOptions[0]?.dataset.name;
     panel.hidden = !selected;
     panel.replaceChildren();
     status.textContent = selected ? "Cargando vista del atleta…" : "";
@@ -70,13 +69,26 @@ function bindAthletePreview(developer) {
         progress: () => progressScreen(workouts, period, start, end),
         profile: () => profileScreen(profile, { preview: true })
       };
-      previewMarkup(panel, `<article><h2>Viendo como ${safe(name)}</h2>
+      previewMarkup(panel, `<article><div class="row">
+        <h2>Viendo como ${safe(profile.full_name || "Cuenta sin nombre")}</h2>
+        <span class="avatar preview-avatar" aria-hidden="true">
+          ${safe(profileInitials(profile))}
+          <img data-preview-avatar alt="" hidden>
+        </span>
+        </div>
         <p class="muted">Vista de solo lectura</p>
         <div class="tabs" role="group" aria-label="Pantallas del atleta">
           ${Object.entries(athletePreviewTabs).map(([key, label]) => `<button type="button"
             data-preview-tab="${key}" class="${tab === key ? "on" : ""}" aria-pressed="${tab === key}">${label}</button>`).join("")}
         </div></article>${screens[tab]()}`);
       status.textContent = "";
+      profileAvatarUrl(profile).then(url => {
+        if (revision !== request || !isCurrent()) return;
+        for (const photo of panel.querySelectorAll("[data-preview-avatar], #preview-profileAvatarImage")) {
+          photo.onload = () => { photo.hidden = false; };
+          photo.src = url;
+        }
+      }).catch(() => {});
     } catch {
       if (revision === request && isCurrent()) {
         status.textContent = "No se pudo cargar la vista. Volvé a seleccionar el usuario para reintentar.";
@@ -125,7 +137,6 @@ function bindAthletePreview(developer) {
     for (const athlete of athletes) {
       const name = athlete.full_name || "Cuenta sin nombre";
       const option = new Option(`${name} · ${groupName(athlete.group_number)}`, athlete.id);
-      option.dataset.name = name;
       select.add(option);
     }
     select.disabled = !athletes.length;

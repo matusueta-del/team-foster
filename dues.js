@@ -76,18 +76,17 @@ function duesPaymentAction(payment, month) {
 }
 
 function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
-  const title = "<h1>Mis cuotas</h1>";
-  if (exempt) return title + '<article class="dues-clear"><h2>Al día</h2></article>';
+  if (exempt) return '<article class="dues-clear"><h2>Al día</h2></article>';
 
   const months = duesMonths(currentDuesMonth(), firstMonth);
   const [currentMonth, ...history] = months;
-  if (!currentMonth) return title + `<article><h2>Tu primera cuota</h2><p>${duesMonthName(firstMonth)}</p></article>`;
+  if (!currentMonth) return `<article><h2>Tu primer abono</h2><p>${duesMonthName(firstMonth)}</p></article>`;
   const byMonth = duesByMonth(payments);
   const current = byMonth.get(currentMonth);
 
-  return title + `
+  return `
     <article>
-      <small>CUOTA DEL MES</small>
+      <small>ABONO DEL MES</small>
       <div class="row"><h2>${duesMonthName(currentMonth)}</h2>${duesState(current)}</div>
       ${current?.amount != null ? `<p class="metric dues-amount">${duesMoney.format(current.amount)}</p>` : ""}
       ${duesPaymentAction(current, currentMonth)}
@@ -105,6 +104,40 @@ function athleteDuesScreen({ exempt, payments, firstMonth = firstDuesMonth }) {
       }).join("")}
     </article>` : ""}
   `;
+}
+
+function bindProfileDues(profile, section, content) {
+  let loaded = false;
+  let loading = false;
+
+  async function load() {
+    if (!section.open || loaded || loading || !duesAreOpen(workoutDateKey(workoutToday()))) return;
+    loading = true;
+    content.textContent = "Cargando abono…";
+    try {
+      const dues = await TF.payments(profile.id);
+      if (!section.isConnected || currentProfile !== profile) return;
+      content.innerHTML = athleteDuesScreen(dues);
+      loaded = true;
+    } catch {
+      if (!section.isConnected || currentProfile !== profile) return;
+      content.innerHTML = '<p>No se pudo cargar el abono.</p><button type="button" class="link">Reintentar</button>';
+      content.querySelector("button").addEventListener("click", load);
+    } finally {
+      loading = false;
+    }
+  }
+
+  section.addEventListener("toggle", () => {
+    if (section.open) {
+      openProfileDues.add(profile);
+      load();
+    } else {
+      openProfileDues.delete(profile);
+      if (page === 3) page = 4;
+    }
+  });
+  load();
 }
 
 let adminDuesMonth = currentDuesMonth();
