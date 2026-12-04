@@ -120,6 +120,22 @@ test("Atletas incluye a administradores y Perfil conserva las opciones nuevas", 
   assert.match(html, /Mis Ritmos de referencia/);
 });
 
+test("los grupos del 3 al 6 muestran la guía y el ejemplo del plan de Pato", () => {
+  const context = vm.createContext({ profileIcon: () => "", paceGrid: () => "Valores asignados" });
+  vm.runInContext(functionSource("function planPacesCard(", "const openProfileDues"), context);
+  for (const group of [3, 4, 5, 6]) {
+    const card = context.planPacesCard({ ccs: "6:00" }, group);
+    for (const line of [
+      "CCS ritmo fondo suave", "CCM ritmo -20 CCS", "CCR ritmo -10 CCM", "CCRR ritmo -5 CCR",
+      "CCS 5:10", "CCM 4:50", "CCR 4:40", "CCRR 4:35"
+    ]) assert.ok(card.includes(line));
+    assert.doesNotMatch(card, /profilePaces|Valores asignados/);
+  }
+  for (const group of [0, 1, 2, null]) {
+    assert.match(context.planPacesCard({}, group), /id="profilePaces"[^>]*>Valores asignados/);
+  }
+});
+
 test("Cuotas vuelve a habilitarse el 1 de enero de 2027", () => {
   const context = vm.createContext({});
   vm.runInContext(functionSource("function duesAreOpen", "function duesLaunchNotice"), context);
