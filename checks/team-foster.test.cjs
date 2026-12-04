@@ -131,11 +131,12 @@ test("el plan muestra los ritmos asignados junto a la guía en los grupos del 3 
   }
 });
 
-test("Cuotas vuelve a habilitarse el 1 de enero de 2027", () => {
-  const context = vm.createContext({});
+test("Cuotas se controla mediante el interruptor de Desarrollador", () => {
+  const context = vm.createContext({ duesModuleEnabled: false });
   vm.runInContext(functionSource("function duesAreOpen", "function duesLaunchNotice"), context);
-  assert.equal(vm.runInContext('duesAreOpen("2026-12-31")', context), false);
-  assert.equal(vm.runInContext('duesAreOpen("2027-01-01")', context), true);
+  assert.equal(context.duesAreOpen(), false);
+  context.duesModuleEnabled = true;
+  assert.equal(context.duesAreOpen(), true);
 });
 
 test("una fila sin nombres carga los ritmos comunes y las filas con alias siguen siendo individuales", () => {
@@ -374,7 +375,8 @@ test("la firma de MatiSueta enlaza a WhatsApp solo en Ayuda", () => {
   const login = context.fosterSignature();
   assert.match(help, /<a class="ms-wordmark" href="https:\/\/wa\.me\/123"/);
   assert.match(login, /<span class="ms-wordmark">/);
-  assert.doesNotMatch(login, /href=/);
+  assert.match(help, /class="ms-click-cue" aria-hidden="true"/);
+  assert.doesNotMatch(login, /href=|ms-click-cue/);
   assert.match(html, /class="ms-signature-login">\$\{fosterSignature\(\)\}/);
 });
 
@@ -401,4 +403,38 @@ test("volver a la PWA comprueba la versión antes del siguiente control periódi
   await events.visibilitychange();
   assert.equal(fetches, 2);
   assert.equal(prompts, 1);
+});
+
+test("la inspección de avisos espera el servicio y confirma un resultado inicialmente vacío", async () => {
+  let ready;
+  let reads = 0;
+  const subscription = { endpoint: "https://example.com/push" };
+  const context = vm.createContext({
+    window: { PushManager: {}, Notification: {} },
+    Notification: { permission: "granted" },
+    navigator: { serviceWorker: { ready: new Promise(resolve => { ready = resolve; }) } },
+    setTimeout: (callback, delay) => delay === 700 ? queueMicrotask(callback) : setTimeout(callback, delay),
+    clearTimeout
+  });
+  vm.runInContext(read("notifications.js"), context);
+  const checking = vm.runInContext("inspectDeviceSubscription()", context);
+  assert.equal(vm.runInContext("inspectDeviceSubscription()", context), checking);
+  assert.equal(reads, 0);
+  ready({ pushManager: { getSubscription: async () => ++reads === 1 ? null : subscription } });
+  assert.equal(await checking, subscription);
+  assert.equal(reads, 2);
+});
+
+test("el mes vigente espera la confirmación de las cuotas anteriores", () => {
+  const context = vm.createContext({ safe: String, payments: [
+    { period: "2027-01-01", paid: false, reported_at: "2027-03-30" },
+    { period: "2027-02-01", paid: true }
+  ] });
+  vm.runInContext(read("dues.js") + '\ncurrentDuesMonth = () => "2027-03"', context);
+  const show = () => vm.runInContext('athleteDuesScreen({payments, firstMonth: "2027-01", rate: 50000})', context);
+  assert.match(show(), /<button class="primary" type="button" disabled>Informar pago/);
+  assert.match(show(), /En revisión/);
+  assert.match(show(), /50\.000/);
+  context.payments[0].paid = true;
+  assert.match(show(), /data-dues-action="report" data-month="2027-03"/);
 });

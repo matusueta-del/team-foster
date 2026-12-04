@@ -222,7 +222,7 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .show-install-entry [data-install-app]{display:block;margin:14px auto}
 .login-version{margin:4px 0 0;text-align:center;font-size:10px;color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){
-  .login-install{animation:login-install-pulse 2.2s ease-in-out 2}
+  .login-install{animation:login-install-pulse 2.2s ease-in-out infinite}
 }
 @keyframes login-install-pulse{0%,100%{color:var(--accent)}50%{color:#fff}}
 .install-dialog{width:min(340px,calc(100% - 36px));box-sizing:border-box;max-height:calc(100% - 36px);padding:20px;background:var(--surface);color:var(--ink);border:1px solid var(--track);border-radius:18px}
@@ -339,7 +339,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .plan-agenda-session{padding:0 0 12px 8px;border-left:2px solid var(--accent-border)}
 .plan-session-blocks{margin:10px 0 0;padding:0;list-style:none}
 .plan-session-blocks li{padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&amp;display=swap"><link rel="stylesheet" href="signature.css?v=9"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&amp;display=swap"><link rel="stylesheet" href="signature.css?v=10"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <div class="screen-lock-layout">
     <div id="screenLockBrand" class="screen-lock-brand" aria-hidden="true"></div>
@@ -355,7 +355,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.11</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.13</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -382,16 +382,16 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261203-preview"></script>
-<script src="athletes.js?v=administracion-8"></script>
-<script src="dues.js?v=20261203-abono-historial"></script>
+<script src="auth.js?v=20261204-cuotas"></script>
+<script src="athletes.js?v=20261204-cuotas"></script>
+<script src="dues.js?v=20261204-cuotas"></script>
 <script src="progress.js?v=20261204-titulos"></script>
-<script src="admin.js?v=20261204-titulos"></script>
+<script src="admin.js?v=20261204-cuotas"></script>
 <script src="plan-import.js?v=14"></script>
-<script src="notifications.js?v=20261202-daily-close"></script>
+<script src="notifications.js?v=20261204-ready"></script>
 <script src="screen-lock.js?v=2"></script>
 
-<script src="signature.js?v=6"></script>
+<script src="signature.js?v=7"></script>
 <script src="daily-refresh.js?v=4"></script>
 <script src="running-calculator.js?v=3"></script>
 <script src="athlete-preview.js?v=4"></script>
@@ -412,6 +412,7 @@ let developerMode = false;
 
 let profilePaceTimer;
 let duesBadgeTimer;
+let duesModuleEnabled = false;
 
 const originalHeader = document.querySelector("header");
 const originalNav = document.getElementById("nav");
@@ -596,10 +597,9 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
       </form>
       ${isAdmin(profile) ? `<div>${ownPlanDetailsForm(profile)}</div>` : ""}`],
     ["Notificaciones", "bell", profileNotifications(profile.notificationPreferences)],
-    ["Abono mensual", "wallet", `<div id="profileDuesContent" aria-live="polite">${duesAreOpen(workoutDateKey(workoutToday()))
-      ? (preview ? '<p class="muted">El detalle del abono se consulta en la sesión del atleta.</p>' : "")
-      : '<p>Disponible desde el 1 de enero de 2027. Hasta entonces, seguí manejando el abono como siempre.</p>'}</div>`,
-      { id: "profileDues", open: duesOpen }],
+    ...(duesAreOpen() ? [["Abono mensual", "wallet", `<div id="profileDuesContent" aria-live="polite">${preview
+      ? '<p class="muted">El detalle del abono se consulta en la sesión del atleta.</p>' : ""}</div>`,
+      { id: "profileDues", open: duesOpen }]] : []),
     ["Personalización", "settings", `
       <div><form id="profileThemeForm" class="setup-theme">
         <label>Apariencia predeterminada<select name="theme">
@@ -910,7 +910,7 @@ async function maybeShowPushReminder() {
 
   checkingPushReminder = true;
   try {
-    const active = supported && Notification.permission === "granted" && Boolean(await getDeviceSubscription());
+    const active = supported && Boolean(await inspectDeviceSubscription());
     if (active || currentProfile !== profile || changingDevicePush || document.hidden ||
         document.querySelector("dialog[open]")) return false;
     const denied = supported && Notification.permission === "denied";
@@ -938,7 +938,11 @@ async function offerSetupReminders() {
 }
 
 $("screenLock").addEventListener("close", offerSetupReminders);
-document.addEventListener("visibilitychange", offerSetupReminders);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !currentProfile) return;
+  if (!changingDevicePush) void updateDevicePushButton();
+  void offerSetupReminders();
+});
 document.addEventListener("click", async event => {
   const step = event.target.closest("[data-setup-option]");
   if (!step || !currentProfile) return;
@@ -1117,7 +1121,7 @@ function renderHeader() {
       <div class="profile-header-name"><b>${safe(p.full_name)}</b><br><small class="cyan">${safe(groupName(p.group_number))}</small></div>`}
     <div class="header-actions">
       <button id="headerPush" type="button" class="admin-mode header-bell"
-        aria-label="Activar avisos en este dispositivo" aria-pressed="false">${profileIcon("bell")}</button>
+        aria-label="Comprobando avisos en este dispositivo" aria-pressed="false" disabled>${profileIcon("bell")}</button>
       <button id="headerRefresh" type="button" class="admin-mode header-refresh" aria-label="Actualizar aplicación"
         title="Actualizar aplicación" onclick="refreshApp()">${profileIcon("refresh")}</button>
       <div class="avatar header-avatar" aria-hidden="true">
@@ -1146,16 +1150,24 @@ function switchDeveloperMode() {
   go(9);
 }
 
-function duesAreOpen(today) {
-  return today >= "2027-01-01";
+function duesAreOpen() {
+  return duesModuleEnabled;
 }
 
 function duesLaunchNotice() {
-  return `<h1>Cuotas</h1>
-    <article>
-      <h2>Disponible desde el 1 de enero de 2027</h2>
-      <p>Hasta entonces, seguí manejando las cuotas como siempre.</p>
-    </article>`;
+  return '<h1>Cuotas</h1><article><p>El sistema de cuotas está desactivado.</p></article>';
+}
+
+async function toggleDuesModule(button) {
+  if (!isDeveloper(currentProfile)) return;
+  button.disabled = true;
+  try {
+    duesModuleEnabled = await TF.setDuesEnabled(!duesModuleEnabled);
+    if (button.isConnected) await render();
+  } catch {
+    $("developerDuesStatus").textContent = "No se pudo cambiar el estado de Cuotas.";
+    button.disabled = false;
+  }
 }
 
 const activityLabels = {
@@ -1242,7 +1254,13 @@ function developerScreen(rows, ownName) {
       <p class="muted">Desde el 2 de diciembre de 2026 a las 18:00 · Hora argentina.</p>
       <div id="developerActivityFeed" class="developer-activity-feed">${developerActivityFeed(state)}</div>
       <p id="developerActivityStatus" role="status" class="muted"></p>
-    </details></article>` };
+    </details></article>
+    <article>
+      <h2>Sistema de cuotas</h2>
+      <p>${duesAreOpen() ? "Activado" : "Desactivado"}</p>
+      <button id="developerDuesToggle" class="primary" type="button">${duesAreOpen() ? "Desactivar cuotas" : "Activar cuotas"}</button>
+      <p id="developerDuesStatus" role="status" class="muted"></p>
+    </article>` };
 }
 
 function paintActivity(state) {
@@ -1352,11 +1370,14 @@ render = async function() {
   const version = ++renderVersion;
   const p = currentProfile;
   const selectedPage = page;
+  const duesEnabled = await TF.duesEnabled().catch(() => false);
+  if (version !== renderVersion || currentProfile !== p || selectedPage !== page) return false;
+  duesModuleEnabled = duesEnabled;
 
   originalNav.classList.toggle("admin-dock", adminMode);
   originalNav.hidden = developerMode;
   const entries = adminMode
-    ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [6, "Cuotas", icons[3]]]
+    ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], ...(duesAreOpen() ? [[6, "Cuotas", icons[3]]] : [])]
     : names.map((name, index) => index === 3 ? [10, "Calculadora", profileIcons.calculator] : [index, name, icons[index]]);
   originalNav.setAttribute("aria-label", adminMode ? "Menú administrador" : "Menú atleta");
   originalNav.innerHTML = entries.map(([target, name, icon]) => `
@@ -1443,7 +1464,10 @@ render = async function() {
       ]);
       const roster = [...athletes.filter(athlete => athlete.id !== p.id), { ...p, email: p.accountEmail, paces: ownPaces, selfAdmin: true }];
       roster.sort((left, right) => (left.full_name || "").localeCompare(right.full_name || "", "es-AR"));
-      html = athletePanel(roster, plans, safe);
+      const athlete = roster.find(member => member.id === athleteAdminPage);
+      const legacyDues = duesAreOpen() && workoutDateKey(workoutToday()) <= "2027-01-31" &&
+        athlete?.role === "athlete" ? await TF.adminAthleteDetails(athlete.id) : null;
+      html = athletePanel(roster, plans, safe, legacyDues);
     }
     if (selectedPage === 6) {
       if (!duesAreOpen(workoutDateKey(workoutToday()))) {
@@ -1470,7 +1494,7 @@ render = async function() {
       const report = available
         ? TF.adminWorkoutReport(workoutDateKey(start), workoutDateKey(end)).catch(() => null)
         : null;
-      const [dues, plans, rows] = await Promise.all([TF.adminDues(), TF.groupPlans(), report]);
+      const [dues, plans, rows] = await Promise.all([duesAreOpen() ? TF.adminDues() : null, TF.groupPlans(), report]);
       html = adminDashboard(dues, plans, adminReport(rows, start, end, available));
     }
 
@@ -1525,6 +1549,7 @@ render = async function() {
   });
   activityView = nextActivityView;
   if ($("athletePreviewUser")) bindAthletePreview(p);
+  $("developerDuesToggle")?.addEventListener("click", event => void toggleDuesModule(event.currentTarget));
   $("developerActivityMore")?.addEventListener("click", () => updateActivity("more"));
   $("refreshDeveloperActivity")?.addEventListener("click", refreshActivity);
   $("developerActivityUser")?.addEventListener("change", filterActivity);
@@ -1639,6 +1664,11 @@ $("app").addEventListener("click", async event => {
 
 $("app").addEventListener("change", async event => {
   const field = event.target;
+  if (field.matches('[name="exempt"], [name="group_number"]')) {
+    const form = field.closest("[data-athlete-id]");
+    const legacy = form?.querySelector("[data-legacy-dues]");
+    if (legacy) legacy.hidden = legacy.disabled = form.elements.exempt.checked || !form.elements.group_number.value;
+  }
   if (field.name === "duration" && field.closest("#adminPlanForm")) {
     updateAdminPlanDuration($("adminPlanForm"));
     return;

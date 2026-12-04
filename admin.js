@@ -57,7 +57,7 @@ function adminReport(rows, start, end, available) {
     </article>`;
 }
 
-function adminDashboard({ reports }, plans, workoutReport) {
+function adminDashboard(dues, plans, workoutReport) {
   const today = workoutDateKey(workoutToday());
   const published = plans.filter(plan => plan.published_at && plan.starts_on <= today &&
     workoutDateKey(addWorkoutDays(new Date(plan.starts_on + "T00:00:00Z"), plan.published_duration - 1)) >= today);
@@ -65,8 +65,8 @@ function adminDashboard({ reports }, plans, workoutReport) {
     <small class="cyan">ADMINISTRACIÓN</small>
     <h1>Hola, ${safe(currentProfile.full_name?.trim().split(/\s+/)[0] || "Administrador")}</h1>
     <h2>Pendientes</h2>
-    <article class="row"><div><b>Pagos por confirmar</b><br><small>${reports.filter(report => report.month_key > settledDuesThrough).length} por confirmar</small></div>
-      <button type="button" class="link" onclick="go(6)">Ver cuotas ›</button></article>
+    ${dues ? `<article class="row"><div><b>Pagos por confirmar</b><br><small>${dues.reports.filter(report => report.month_key > settledDuesThrough).length} por confirmar</small></div>
+      <button type="button" class="link" onclick="go(6)">Ver cuotas ›</button></article>` : ""}
     <article class="row"><div><b>Planes por publicar</b><br><small>${published.length} de 7 grupos publicados</small></div>
       <button type="button" class="link" onclick="go(7)">Ver planes ›</button></article>
     ${workoutReport}`;

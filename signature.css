@@ -73,3 +73,55 @@
 
 :root[data-theme="light"] .ms-wordmark { --ms-ink: var(--ink); --ms-silver: #818c96; }
 :root[data-theme="light"] .ms-credit { color: #00688d; }
+
+.ms-click-cue { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #profileHelp[open] .ms-click-cue {
+    display: block;
+    position: absolute;
+    top: 54%;
+    left: 53%;
+    width: 19px;
+    height: 23px;
+    z-index: 1;
+    pointer-events: none;
+    animation: ms-cursor-arrive 1.75s ease-in-out both;
+  }
+
+  .ms-click-cue::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    clip-path: polygon(0 0, 98% 61%, 64% 65%, 84% 91%, 63% 100%, 45% 73%, 20% 94%);
+  }
+
+  .ms-click-cue::after {
+    content: "";
+    position: absolute;
+    left: -9px;
+    top: -8px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #00bfff;
+    border-radius: 50%;
+    animation: ms-cursor-click .42s 1.05s ease-out both;
+  }
+
+  :root[data-theme="light"] .ms-click-cue::before { background: #25333d; }
+}
+
+@keyframes ms-cursor-arrive {
+  0% { opacity: 0; transform: translate(-115px, 12px); }
+  15% { opacity: 1; }
+  55%, 63% { opacity: 1; transform: translate(0, 0); }
+  68% { transform: scale(.83); }
+  76%, 86% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translate(8px, 5px); }
+}
+
+@keyframes ms-cursor-click {
+  from { opacity: .9; transform: scale(.38); }
+  to { opacity: 0; transform: scale(1.3); }
+}
