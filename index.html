@@ -222,7 +222,7 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .show-install-entry [data-install-app]{display:block;margin:14px auto}
 .login-version{margin:4px 0 0;text-align:center;font-size:10px;color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){
-  .login-install{animation:login-install-pulse 2.2s ease-in-out 2}
+  .login-install{animation:login-install-pulse 2.2s ease-in-out infinite}
 }
 @keyframes login-install-pulse{0%,100%{color:var(--accent)}50%{color:#fff}}
 .install-dialog{width:min(340px,calc(100% - 36px));box-sizing:border-box;max-height:calc(100% - 36px);padding:20px;background:var(--surface);color:var(--ink);border:1px solid var(--track);border-radius:18px}
