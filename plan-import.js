@@ -2,6 +2,7 @@ const normalizePlanLabel = text => text.normalize("NFD").replace(/\p{Diacritic}/
 const importedPlanWeekdays = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
 
 const importedPlanAlternatives = /\b(?:o|alternativas?|opciones?)\b/;
+const importedPlanNote = /^\d+\s*\/\s*\d+(?:\s+.*)?$/;
 
 function estimatedPlanDistance(lines) {
   let text = normalizePlanLabel(lines.join(" + "));
@@ -228,7 +229,7 @@ function parsePlanDays(dateLines, duration, weekOffset = 0) {
           if (sections.has(week)) throw new Error("Se repite el mismo día en Semana " + marker[1] + ".");
           sections.set(week, marker[2] ? [marker[2]] : []);
           readingNotes = false;
-        } else if (/^\d+\s*\/\s*\d+(?:\s+.*)?$/.test(line) || readingNotes) {
+        } else if (importedPlanNote.test(line) || readingNotes) {
           notes.push(line);
           readingNotes = true;
         } else if (week == null) {

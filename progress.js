@@ -95,6 +95,20 @@ function workoutDetails(workout, paces, planBlocks = false) {
   return `<p class="workout-description">${safe(workout.description)}</p>`;
 }
 
+const genericWorkoutTitles = new Set(["entrenamiento", "carrera continua", "series", "regenerativo"]);
+
+function workoutDisplayTitle(workout) {
+  const { title, description, workout_date: date, is_rest: isRest } = workout;
+  if (isRest || !description || !genericWorkoutTitles.has(normalizePlanLabel(title))) return title;
+
+  const lines = description.split(/\r?\n/);
+  const notes = lines.findIndex(line => importedPlanNote.test(line.trim()));
+  const parts = notes < 0 ? lines : lines.slice(0, notes);
+  const day = new Date(date + "T00:00:00Z").getUTCDay();
+  const weekday = importedPlanWeekdays[(day + 6) % 7];
+  return importedWorkoutTitle(parts, weekday, false);
+}
+
 function workoutCards(workouts, today, { home = false, paces, planBlocks = false } = {}) {
   return workouts.map(workout => {
     const day = workoutDayLabel.format(new Date(workout.workout_date + "T00:00:00Z"));
@@ -102,7 +116,7 @@ function workoutCards(workouts, today, { home = false, paces, planBlocks = false
     return `
       <article${home ? ' class="home-workout"' : ""}>
         <small${home ? ' class="cyan"' : ""}>${home ? "ENTRENAMIENTO DE HOY" : day}</small>
-        <h2>${safe(workout.title)}</h2>
+        <h2>${safe(workoutDisplayTitle(workout))}</h2>
         ${workout.planned_km == null ? "" : home
           ? `<p class="home-total">total: <strong>${workoutKm.format(workout.planned_km)}km</strong></p>`
           : `<p class="muted">${workoutKm.format(workout.planned_km)} km planificados</p>`}
@@ -170,7 +184,7 @@ function planScreen(workouts, today, start, end, savedView, paces, {
         const isOpen = openWorkout ? openWorkout === workout.id : day === selected;
         return `<details name="foster-plan-agenda" data-plan-workout="${safe(workout.id)}" ${isOpen ? "open" : ""}>
           <summary class="plan-agenda-row"><small>${label}</small>
-            <b>${safe(workout.title)}</b><span class="cyan">${distance} ›</span></summary>
+            <b>${safe(workoutDisplayTitle(workout))}</b><span class="cyan">${distance} ›</span></summary>
           <div class="plan-agenda-session">
             ${workoutDetails(workout, paces, true)}
             ${workoutActions(workout, todayKey)}
@@ -288,7 +302,7 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
   const name = safe(profile.full_name?.trim().split(/\s+/)[0] || "atleta");
   const nextSession = next ? `
     <p class="home-next"><small>Próximo entrenamiento · ${workoutDayLabel.format(new Date(next.workout_date + "T00:00:00Z"))}</small><br>
-    <b>${safe(next.title)}${next.planned_km == null ? "" : ` · ${workoutKm.format(next.planned_km)} km`}</b></p>` : "";
+    <b>${safe(workoutDisplayTitle(next))}${next.planned_km == null ? "" : ` · ${workoutKm.format(next.planned_km)} km`}</b></p>` : "";
 
   return `
     <h1 class="home-greeting">Hola, ${name}</h1>
