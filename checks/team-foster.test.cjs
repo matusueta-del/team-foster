@@ -366,3 +366,14 @@ test("solo una versión más nueva pide confirmación antes de recargar", async 
     assert.equal(reloads, shouldPrompt ? 1 : 0);
   }
 });
+
+test("la firma de MatiSueta enlaza a WhatsApp solo en Ayuda", () => {
+  const context = vm.createContext({});
+  vm.runInContext(read("signature.js"), context);
+  const help = context.fosterSignature("https://wa.me/123");
+  const login = context.fosterSignature();
+  assert.match(help, /<a class="ms-wordmark" href="https:\/\/wa\.me\/123"/);
+  assert.match(login, /<span class="ms-wordmark">/);
+  assert.doesNotMatch(login, /href=/);
+  assert.match(html, /class="ms-signature-login">\$\{fosterSignature\(\)\}/);
+});
