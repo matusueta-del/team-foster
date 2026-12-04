@@ -7,7 +7,7 @@ function fosterSignature(whatsAppUrl) {
   return `<div class="ms-signature">
     ${whatsAppUrl
       ? `<a class="ms-wordmark" href="${whatsAppUrl}" target="_blank" rel="noopener"
-          aria-label="Mati Sueta en WhatsApp">${wordmark}</a>`
+          aria-label="Mati Sueta en WhatsApp">${wordmark}<span class="ms-click-cue" aria-hidden="true"></span></a>`
       : `<span class="ms-wordmark">${wordmark}</span>`}
     <p class="ms-credit">Diseño y Desarrollo · ${signatureYear.format(new Date())}</p>
   </div>`;

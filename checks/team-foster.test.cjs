@@ -374,7 +374,8 @@ test("la firma de MatiSueta enlaza a WhatsApp solo en Ayuda", () => {
   const login = context.fosterSignature();
   assert.match(help, /<a class="ms-wordmark" href="https:\/\/wa\.me\/123"/);
   assert.match(login, /<span class="ms-wordmark">/);
-  assert.doesNotMatch(login, /href=/);
+  assert.match(help, /class="ms-click-cue" aria-hidden="true"/);
+  assert.doesNotMatch(login, /href=|ms-click-cue/);
   assert.match(html, /class="ms-signature-login">\$\{fosterSignature\(\)\}/);
 });
 
