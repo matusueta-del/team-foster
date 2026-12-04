@@ -320,3 +320,29 @@ test("el bloque aeróbico al final asigna a Carlos los tres ritmos de su fila", 
   const carlos = result.assignments.find(row => row.alias === "Carlos");
   assert.deepEqual({ ...carlos.paces }, { ccs: "4:50", ccm: "4:30", ccr: "4:20" });
 });
+
+test("Administración muestra los títulos inferidos en todos los grupos", () => {
+  const start = "2026-11-30";
+  const context = vm.createContext({
+    planAdminStart: start,
+    planAdminGroup: 0,
+    safe: value => String(value ?? ""),
+    plan: {
+      starts_on: start, draft_duration: 7, updated_at: start,
+      draft_days: [
+        { day_index: 1, title: "Carrera continua", description: "8 kms CCS" },
+        { day_index: 5, title: "Carrera continua", description: "12 kms CCS" },
+        { day_index: 6, title: "Sesión personalizada", description: "8 kms CCS" }
+      ]
+    }
+  });
+  for (const name of ["progress.js", "plan-import.js", "admin.js"]) vm.runInContext(read(name), context);
+  for (let group = 0; group <= 6; group++) {
+    context.selectedGroup = group;
+    context.plan.group_number = group;
+    const markup = vm.runInContext("planAdminGroup = selectedGroup; adminPlansScreen([plan], [])", context);
+    assert.match(markup, /<small>Entrenamiento suave<\/small>/);
+    assert.match(markup, /<small>Fondo<\/small>/);
+    assert.match(markup, /<small>Sesión personalizada<\/small>/);
+  }
+});

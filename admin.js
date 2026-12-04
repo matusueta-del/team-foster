@@ -162,9 +162,12 @@ function adminPlansScreen(plans, members) {
         ${Array.from({ length: 7 }, (_, weekday) => {
           const index = week * 7 + weekday;
           const day = days.get(index);
+          const date = addWorkoutDays(start, index);
+          const displayTitle = day?.is_rest ? "Descanso" : day?.title
+            ? workoutDisplayTitle({ ...day, workout_date: workoutDateKey(date) }) : "Sin cargar";
           return `<details class="admin-plan-day" data-index="${index}">
-            <summary class="row"><span>${workoutDayLabel.format(addWorkoutDays(start, index))}</span>
-              <small>${day?.is_rest ? "Descanso" : safe(day?.title ?? "Sin cargar")}</small></summary>
+            <summary class="row"><span>${workoutDayLabel.format(date)}</span>
+              <small>${safe(displayTitle)}</small></summary>
             <p><label class="admin-check"><input type="checkbox" name="rest" ${day?.is_rest ? "checked" : ""}> Descanso</label></p>
             <p><label>Entrenamiento<input name="title" maxlength="120" value="${safe(day?.is_rest ? "" : day?.title)}"></label></p>
             <p><label>Distancia prevista (km)<input name="km" type="number" min="0" max="999999.99" step="0.01" value="${safe(day?.planned_km)}"></label></p>
