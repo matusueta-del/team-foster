@@ -243,8 +243,6 @@ nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-so
 .screen-lock-center .link{margin-top:10px;min-height:44px}
 .screen-lock-center [role="status"]{margin:10px 0 0}
 .screen-lock-center [role="status"]:empty{margin:0}
-#profileHelp .ms-divider{height:2px;background:#6c7077}
-:root[data-theme="light"] #profileHelp .ms-divider{background:#8e949d}
 .profile-help-version{margin:6px 0 0;text-align:center;font-size:12px}
 .screen-lock-version{margin:0;font-size:10px;line-height:1.4;color:#76767a;text-align:center}
 :root[data-theme="light"] #app :is(article,.plan-day,.profile-admin){outline:1px solid #86b6cb;outline-offset:-1px}
@@ -336,7 +334,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .plan-agenda-session{padding:0 0 12px 8px;border-left:2px solid var(--accent-border)}
 .plan-session-blocks{margin:10px 0 0;padding:0;list-style:none}
 .plan-session-blocks li{padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&amp;display=swap"><link rel="stylesheet" href="signature.css?v=7"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&amp;display=swap"><link rel="stylesheet" href="signature.css?v=8"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <div class="screen-lock-layout">
     <div id="screenLockBrand" class="screen-lock-brand" aria-hidden="true"></div>
@@ -352,7 +350,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.9</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.10</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -388,7 +386,7 @@ function go(nextPage) {
 <script src="notifications.js?v=20261202-daily-close"></script>
 <script src="screen-lock.js?v=2"></script>
 
-<script src="signature.js?v=5"></script>
+<script src="signature.js?v=6"></script>
 <script src="daily-refresh.js?v=3"></script>
 <script src="running-calculator.js?v=3"></script>
 <script src="athlete-preview.js?v=4"></script>
