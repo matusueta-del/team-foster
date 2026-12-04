@@ -1,5 +1,6 @@
 {
   "name": "team-foster",
   "compatibility_date": "2026-11-30",
-  "assets": { "directory": "." }
+  "assets": { "directory": "." },
+  "previews": {}
 }
