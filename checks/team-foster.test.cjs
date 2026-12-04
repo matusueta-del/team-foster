@@ -71,7 +71,7 @@ test("Actualizar refresca cada modo sin recargar y conserva el estado de la pant
     loadProfile() { assert.fail("No debe reiniciar la sesión"); },
     location: { replace() { assert.fail("No debe recargar la aplicación"); } }
   });
-  vm.runInContext(functionSource("async function refreshCurrentScreen()", "window.startDailyRefresh"), context);
+  vm.runInContext(functionSource("async function refreshCurrentScreen()", "window.startVersionRefresh"), context);
   for (const page of [0, 1, 2, 3, 4, 10, 5, 6, 7, 8, 9]) {
     context.page = page;
     context.adminMode = page >= 5 && page <= 8;
@@ -341,32 +341,28 @@ test("Administración muestra los títulos inferidos en todos los grupos", () =>
 });
 
 
-test("el cambio de día o de versión pide confirmación antes de recargar", async () => {
+test("solo una versión más nueva pide confirmación antes de recargar", async () => {
   assert.match(html, /id="installedVersion"[^>]*>Versión \d{4}\.\d{2}\.\d{2}\.\d+/);
-  for (const [lastDay, latest] of [["2026-12-03", "2026.12.04.7"], ["2026-12-04", "2026.12.04.10"]]) {
-    let check, confirm, stored, reloads = 0;
+  for (const [latest, shouldPrompt] of [["2026.12.04.8", false], ["2026.12.04.7", false], ["2026.12.04.10", true]]) {
+    let check, confirm, reloads = 0;
     const context = vm.createContext({
       window: { addEventListener() {} }, document: { hidden: false, addEventListener() {} },
       navigator: { onLine: true }, location: { href: "https://example.com/" }, URL,
-      Date: class extends Date { constructor() { super(2026, 11, 4); } },
       DOMParser: class { parseFromString() { return { getElementById: () => ({ textContent: "Versión " + latest }) }; } },
-      localStorage: { getItem: () => lastDay, setItem: (_, day) => { stored = day; } },
       setInterval: callback => { check = callback; },
       fetch: async () => ({ ok: true, text: async () => "" }),
       options: {
-        key: "test",
-        installedVersion: "Versión 2026.12.04.7",
+        installedVersion: "Versión 2026.12.04.8",
         canPrompt: () => true,
         prompt: callback => { confirm = callback; },
         reload: () => { reloads++; }
       }
     });
-    vm.runInContext(read("daily-refresh.js") + "\nwindow.startDailyRefresh(options)", context);
+    vm.runInContext(read("daily-refresh.js") + "\nwindow.startVersionRefresh(options)", context);
     await check();
-    assert.equal(typeof confirm, "function");
+    assert.equal(typeof confirm === "function", shouldPrompt);
     assert.equal(reloads, 0);
-    confirm();
-    assert.equal(reloads, 1);
-    assert.equal(stored, "2026-12-04");
+    confirm?.();
+    assert.equal(reloads, shouldPrompt ? 1 : 0);
   }
 });

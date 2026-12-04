@@ -352,7 +352,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.7</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.04.8</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -389,7 +389,7 @@ function go(nextPage) {
 <script src="screen-lock.js?v=2"></script>
 
 <script src="signature.js?v=4"></script>
-<script src="daily-refresh.js?v=2"></script>
+<script src="daily-refresh.js?v=3"></script>
 <script src="running-calculator.js?v=3"></script>
 <script src="athlete-preview.js?v=4"></script>
 <script>
@@ -1074,8 +1074,7 @@ function promptFosterRefresh(reload) {
   dialog.showModal();
 }
 
-window.startDailyRefresh({
-  key: "team-foster-last-refresh-day",
+window.startVersionRefresh({
   installedVersion: $("installedVersion").textContent,
   canPrompt: canPromptFosterRefresh,
   prompt: promptFosterRefresh,
