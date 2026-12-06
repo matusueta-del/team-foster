@@ -39,7 +39,7 @@ function calendarRaceCard(race, today, nextRace) {
   return `<article class="team-race">
     <div class="team-race-cover${flyer ? " team-race-cover--flyer" : ""}" aria-hidden="true">
       ${race.photo ? `<img class="team-race-photo" src="${safe(race.photo)}" alt="" loading="lazy">` : ""}
-      ${flyer ? "" : race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : race.photo ? `<span class="team-race-wordmark">${safe(race.name)}</span>` : `<strong>${safe(distance)}</strong>`}
+      ${race.photo && race.cover_title ? `<span class="team-race-wordmark">${safe(race.cover_title)}</span>` : flyer ? "" : race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : race.photo ? "" : `<strong>${safe(distance)}</strong>`}
     </div>
     <div class="team-race-body">
       ${name ? `<h2>${safe(name)}</h2>` : ""}
@@ -115,6 +115,7 @@ function calendarEditor(race, suggestion) {
   return `<form id="teamRaceEditor" class="team-race-form" data-race-id="${safe(race?.id)}" data-suggestion-id="${safe(suggestion?.id)}">
     <h2 id="team-race-dialog-title">${race ? "Editar carrera" : suggestion ? "Revisar sugerencia" : "Agregar carrera"}</h2>
     <label>Nombre (opcional con portada)<input name="name" maxlength="100" value="${safe(details?.name)}"></label>
+    <label>Texto sobre la portada (opcional)<input name="cover_title" maxlength="100" value="${safe(race?.cover_title)}"></label>
     <div class="team-race-fields">
       <label>Mes<input name="month" type="month" required value="${safe(month?.slice(0,7))}"></label>
       <label>Día (si está confirmado)<input name="date" type="date" value="${safe(race?.race_date ?? suggestion?.proposed_date)}"></label>
@@ -248,7 +249,7 @@ async function submitCalendarDialog(event) {
       const website = data.get("website").trim();
       if (website && !/^https:\/\//i.test(website)) throw new Error("El sitio oficial debe empezar con https://.");
       const [logo,photo] = await Promise.all([resizeCalendarImage(data.get("logo"),true),resizeCalendarImage(data.get("photo"),false)]);
-      const payload = { name:data.get("name").trim(),race_month:month+"-01",race_date:date || null,
+      const payload = { name:data.get("name").trim(),cover_title:data.get("cover_title").trim(),race_month:month+"-01",race_date:date || null,
         distance:data.get("distance").trim(),city:data.get("city").trim(),website:website || null };
       if (logo || data.has("remove-logo")) payload.logo = logo ?? null;
       if (photo || data.has("remove-photo")) payload.photo = photo ?? null;

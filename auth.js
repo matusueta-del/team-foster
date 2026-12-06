@@ -395,7 +395,7 @@ window.TeamFosterAuth = {
 
   async teamRaces() {
     const { data, error } = await db.from("team_foster_races")
-      .select("id,name,race_month,race_date,distance,city,website,logo,photo")
+      .select("id,name,cover_title,race_month,race_date,distance,city,website,logo,photo")
       .order("race_month").order("race_date", { nullsFirst: false }).order("id");
     if (error) throw error;
     return data;
