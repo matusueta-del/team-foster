@@ -395,7 +395,7 @@ window.TeamFosterAuth = {
     const batchSize = 100;
     for (let offset = 0; ; offset += batchSize) {
       const { data, error } = await db.from("athlete_workouts")
-        .select("id,group_plan_id,workout_date,title,description,is_rest,planned_km,workout_completions(actual_km)")
+        .select("id,group_plan_id,workout_date,title,description,is_rest,planned_km,workout_completions(actual_km,perceived_effort)")
         .eq("athlete_id", accountId)
         .gte("workout_date", start)
         .lte("workout_date", end)
@@ -404,25 +404,48 @@ window.TeamFosterAuth = {
         .range(offset, offset + batchSize - 1);
       if (error) throw error;
       workouts.push(...data);
-      if (data.length < batchSize) return workouts;
+      if (data.length < batchSize) break;
     }
+    if (start <= "2026-12-20" && end >= "2026-12-07") {
+      const { data, error } = await db.from("vacation_runs")
+        .select("run_date,actual_km,perceived_effort").eq("athlete_id",accountId)
+        .gte("run_date",start).lte("run_date",end).order("run_date");
+      if (error) throw error;
+      workouts.push(...data.map(run => ({
+        id: "vacation-" + run.run_date, workout_date: run.run_date,
+        title: "Carrera de vacaciones", is_vacation_run: true, workout_completions: run
+      })));
+      workouts.sort((a,b) => a.workout_date.localeCompare(b.workout_date));
+    }
+    return workouts;
+  },
+
+  async saveVacationRun(accountId, date, distance, effort) {
+    const profile = await this.profile();
+    if (profile?.id !== accountId || profile.mustChangePassword) throw new Error("La sesión cambió");
+    const { error } = await db.rpc("save_my_vacation_run", {
+      run_day: date, run_km: distance, effort_level: effort
+    });
+    if (error) throw error;
+    this.recordActivity("workout_saved").catch(() => {});
   },
 
   async resetWorkoutProgress(accountId) {
     const profile = await this.profile();
     if (profile?.id !== accountId || profile.mustChangePassword) throw new Error("La sesión cambió");
-    const { error } = await db.rpc("reset_my_workout_progress");
+    const { error } = await db.rpc("reset_my_workout_progress_with_vacation");
     if (error) throw error;
     this.recordActivity("progress_reset").catch(() => {});
   },
 
-  async saveWorkoutCompletion(accountId, workoutId, distance, usePlannedDistance) {
+  async saveWorkoutCompletion(accountId, workoutId, distance, usePlannedDistance, effort) {
     const profile = await this.profile();
     if (profile?.id !== accountId) throw new Error("La sesión cambió");
-    const { error } = await db.rpc("save_my_workout_completion", {
+    const { error } = await db.rpc(effort ? "save_my_workout_completion_with_effort" : "save_my_workout_completion", {
       target_workout: workoutId,
       requested_km: distance,
-      use_planned_distance: usePlannedDistance
+      use_planned_distance: usePlannedDistance,
+      ...(effort ? { effort_level: effort } : {})
     });
     if (error) throw error;
     this.recordActivity("workout_saved").catch(() => {});

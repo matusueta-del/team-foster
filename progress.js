@@ -50,7 +50,7 @@ function workoutActions(workout, today) {
   const completion = workoutCompletion(workout);
   const key = safe(workout.id);
   if (completion) return `
-    <p class="cyan">✓ Realizado${completion.actual_km == null ? "" : ` · ${workoutKm.format(completion.actual_km)} km`}</p>
+    <p class="cyan effort-result">✓ Realizado${completion.perceived_effort ? effortScale(completion.perceived_effort) : completion.actual_km == null ? "" : ` · ${workoutKm.format(completion.actual_km)} km`}</p>
     <details>
       <summary>Corregir kilómetros</summary>
       <form data-workout-id="${key}">
@@ -112,6 +112,7 @@ function workoutDisplayTitle(workout) {
 function workoutCards(workouts, today, { home = false, paces, planBlocks = false } = {}) {
   return workouts.map(workout => {
     const day = workoutDayLabel.format(new Date(workout.workout_date + "T00:00:00Z"));
+    if (workout.is_vacation_run) return `<article><small>${day}</small><h2>Carrera de vacaciones</h2>${vacationRunCard(workout.workout_date, today, workout)}</article>`;
     if (workout.is_rest) return `<article><small>${day}</small><h2>Día de descanso</h2></article>`;
     return `
       <article${home ? ' class="home-workout"' : ""}>
@@ -120,9 +121,9 @@ function workoutCards(workouts, today, { home = false, paces, planBlocks = false
         ${workout.planned_km == null ? "" : home
           ? `<p class="home-total">total: <strong>${workoutKm.format(workout.planned_km)}km</strong></p>`
           : `<p class="muted">${workoutKm.format(workout.planned_km)} km planificados</p>`}
-        ${workoutDetails(workout, paces, planBlocks)}
+        ${home || planBlocks ? agendaStripe(workout) : ""}
+        ${workoutDetails(workout, paces, home || planBlocks)}
         ${workoutActions(workout, today)}
-        ${home ? '<button type="button" class="link home-plan-link" onclick="go(1)">Ver plan semanal ›</button>' : ""}
       </article>`;
   }).join("");
 }
@@ -137,6 +138,35 @@ let openPlanWorkout = null;
 let planWeekData = null;
 const planViewSaves = new WeakSet();
 const planDayNames = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+function planIntensity(workout, title) {
+  const label = normalizePlanLabel(title);
+  const lines = (workout.description ?? '').split(/\r?\n/);
+  const notes = lines.findIndex(line => importedPlanNote.test(line.trim()));
+  const blocks = notes < 0 ? lines : lines.slice(0, notes);
+  const text = normalizePlanLabel([title, ...blocks].join(' '));
+  const paces = new Set(text.match(/\b(?:ccs|ccm|ccr)\b/g));
+  if (/^variaciones continuas de ritmo/.test(label)) return 'green-yellow-red';
+  if (label.startsWith('fondo') && paces.size === 3) return 'yellow-red';
+  if (/\bseries\b/.test(label)) {
+    const repetitions = blocks.flatMap(block => block.split(/\s*\+\s*/))
+      .filter(block => /\d+\s*[x×]\s*\d+/i.test(block));
+    const hasPace = repetitions.some(block => /\b(?:\d{1,2}:[0-5]\d|cc[smr]r?)\b|\d{1,2}['′]\s*[0-5]\d/i.test(block));
+    return hasPace ? 'green-red' : /\bprogresiv[oa]s?\b/.test(text) ? 'green-yellow' : '';
+  }
+  if (label.startsWith('fondo') && paces.size === 1 && paces.has('ccs')) return 'green-yellow';
+  if (/\b(?:suave|regenerativ[oa])\b/.test(label)) return 'green';
+  return '';
+}
+function planStripe(workout) {
+  const title = workoutDisplayTitle(workout);
+  const level = planIntensity(workout, title);
+  const labels = {green:'Suave', 'green-yellow-red':'Suave, moderado e intenso',
+    'green-red':'Suave a intenso', 'yellow-red':'Moderado a intenso',
+    'green-yellow': /^fondo\b/i.test(title) ? 'Fondo continuo con tiempo acumulado' : 'Suave a moderado'};
+  const bar = level ? '<span class="plan-stripe ' + level + '" role="img" aria-label="' + labels[level] + '"></span>' : '';
+  return bar;
+}
 
 function planScreen(workouts, today, start, end, savedView, paces, {
   selectedDay = selectedPlanDay, openWorkout = openPlanWorkout, savingView = planViewSaves.has(currentProfile)
@@ -176,8 +206,9 @@ function planScreen(workouts, today, start, end, savedView, paces, {
     ${days.map(day => {
       const label = `${day.short} ${day.date.getUTCDate()}`;
       if (!day.workouts.length) return `<div class="plan-agenda-row"><small>${label}</small>
-        <span class="muted">Sin entrenamiento</span></div>`;
+        ${isVacationDay(day.key) ? vacationRunCard(day.key, todayKey) : '<span class="muted">Sin entrenamiento</span>'}</div>`;
       return day.workouts.map(workout => {
+        if (workout.is_vacation_run) return `<div class="plan-agenda-row"><small>${label}</small>${vacationRunCard(day.key, todayKey, workout)}</div>`;
         if (workout.is_rest) return `<div class="plan-agenda-row"><small>${label}</small><span>Descanso</span></div>`;
         const distance = workout.planned_km != null ? workoutKm.format(workout.planned_km) + " km"
           : /\s+o\s+/i.test(workout.description ?? "") ? "A elección" : "";
@@ -186,6 +217,7 @@ function planScreen(workouts, today, start, end, savedView, paces, {
           <summary class="plan-agenda-row"><small>${label}</small>
             <b>${safe(workoutDisplayTitle(workout))}</b><span class="cyan">${distance} ›</span></summary>
           <div class="plan-agenda-session">
+            ${agendaStripe(workout)}
             ${workoutDetails(workout, paces, true)}
             ${workoutActions(workout, todayKey)}
           </div></details>`;
@@ -197,6 +229,7 @@ function planScreen(workouts, today, start, end, savedView, paces, {
     ${days.map(day => `<button type="button" data-plan-day="${day.key}" aria-pressed="${day === selected}">
       <small>${day.short}</small><b>${day.date.getUTCDate()}</b></button>`).join("")}
   </div>` + (selected.workouts.length ? workoutCards(selected.workouts, todayKey, { paces, planBlocks: true })
+    : isVacationDay(selected.key) ? `<article>${vacationRunCard(selected.key, todayKey)}</article>`
     : '<article class="muted">Sin entrenamiento asignado para este día.</article>');
 }
 
@@ -293,9 +326,10 @@ function progressScreen(workouts, period, start, end) {
 function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces) {
   const todayKey = workoutDateKey(today);
   const todayWorkouts = workouts.filter(workout => workout.workout_date === todayKey);
-  const training = todayWorkouts.filter(workout => !workout.is_rest);
-  const next = workouts.find(workout => workout.workout_date > todayKey && !workout.is_rest);
-  const weekly = workouts.filter(workout => workout.workout_date <= weekEnd && !workout.is_rest);
+  const training = todayWorkouts.filter(workout => !workout.is_rest && !workout.is_vacation_run);
+  const vacationRun = todayWorkouts.find(workout => workout.is_vacation_run);
+  const next = workouts.find(workout => workout.workout_date > todayKey && !workout.is_rest && !workout.is_vacation_run);
+  const weekly = workouts.filter(workout => workout.workout_date <= weekEnd && !workout.is_rest && !workout.is_vacation_run);
   const { planned, actual, completed } = workoutTotals(weekly);
   const percent = weekly.length ? Math.floor(completed / weekly.length * 100) : 0;
   const color = percent === 100 ? "#50D990" : percent >= 40 ? "#FFD166" : "#FF7777";
@@ -310,9 +344,9 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
     ${training.length ? workoutCards(training, todayKey, { home: true, paces }) : `
       <article class="home-workout">
         <small class="cyan">HOY</small>
-        <h2>${todayWorkouts.some(workout => workout.is_rest) ? "Día de descanso" : "Sin entrenamiento asignado"}</h2>
+        <h2 class="home-rest-title">${isVacationDay(todayKey) && !training.length ? "Vacaciones" : todayWorkouts.some(workout => workout.is_rest) ? '<span class="home-rest-icon" aria-hidden="true">☾</span>Día de descanso' : "Sin entrenamiento asignado"}</h2>
+        ${isVacationDay(todayKey) && !training.length ? vacationRunCard(todayKey, todayKey, vacationRun) : ""}
         ${nextSession}
-        <button type="button" class="link home-plan-link" onclick="go(1)">Ver plan semanal ›</button>
       </article>`}
     ${training.length && training.every(workoutCompletion) && next
       ? `<article>${nextSession}</article>` : ""}
@@ -336,6 +370,79 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
         <button type="button" class="link" onclick="go(3)">Ver abono ›</button>
       </article>` : ""}
   `;
+}
+
+const effortOptions = [
+  ["#39ba76", "Muy suave"], ["#a4ce50", "Suave"], ["#efc445", "Moderado"],
+  ["#f09249", "Intenso"], ["#eb6266", "Muy intenso"]
+];
+
+function effortScale(effort) {
+  const selected = effortOptions[Number(effort) - 1];
+  if (!selected) return "";
+  return `<span aria-hidden="true">·</span><span class="effort-result-scale" role="img"
+    aria-label="Esfuerzo percibido: ${selected[1]}">${effortOptions.map(([color], index) =>
+      `<span class="effort-result-color${index + 1 === Number(effort) ? " selected" : ""}" style="background:${color}"></span>`
+    ).join("")}</span>`;
+}
+
+function isVacationDay(date) {
+  return date >= "2026-12-07" && date <= "2026-12-20";
+}
+
+function vacationRunCard(date, today, workout) {
+  if (workout) {
+    const completion = workoutCompletion(workout);
+    return `<p class="cyan effort-result">✓ Realizado${effortScale(completion.perceived_effort)} · ${workoutKm.format(completion.actual_km)} km</p>`;
+  }
+  if (date > today) return '<span class="muted">Vacaciones</span>';
+  return `<form data-vacation-day="${safe(date)}">
+    <button class="link" type="submit">Vacaciones. ¿Corriste?</button>
+    <p class="muted" role="status" hidden></p>
+  </form>`;
+}
+
+function requestWorkoutEffort(vacation) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "effort-dialog";
+  dialog.setAttribute("aria-labelledby", "workout-effort-title");
+  dialog.innerHTML = `<form method="dialog">
+    <h2 id="workout-effort-title">${vacation ? "Registrar carrera" : "Esfuerzo percibido"}</h2>
+    ${vacation ? '<label>Kilómetros recorridos <input name="distance" inputmode="decimal" placeholder="Ej. 6,5" required></label>' : ""}
+    <p class="muted">¿Qué tan exigente te resultó el entrenamiento?</p>
+    <fieldset aria-label="Escala de esfuerzo de 1 a 5">
+      ${effortOptions.map(([color,label],index) => `<label class="effort-option" style="--effort:${color}">
+        <input type="radio" name="effort" value="${index + 1}" required><b>${index + 1}</b><span>${label}</span>
+      </label>`).join("")}
+    </fieldset>
+    <div class="row effort-actions"><button type="button" class="link">Cancelar</button>
+      <button class="primary" type="submit">${vacation ? "Guardar carrera" : "Completar"}</button></div>
+  </form>`;
+  return new Promise(resolve => {
+    let entry;
+    const form = dialog.querySelector("form");
+    const distanceField = form.elements.namedItem("distance");
+    distanceField?.addEventListener("input", () => distanceField.setCustomValidity(""));
+    form.querySelector('[type="button"]').addEventListener("click", () => dialog.close());
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const rawDistance = distanceField?.value.trim();
+      const distance = rawDistance == null ? null : Number(rawDistance.replace(",", "."));
+      if (distanceField && (!/^[0-9]+(?:[.,][0-9]{1,2})?$/.test(rawDistance) || distance <= 0 || distance > 999999.99)) {
+        distanceField.setCustomValidity("Ingresá una distancia mayor que cero, con hasta dos decimales.");
+        distanceField.reportValidity();
+        return;
+      }
+      entry = { effort: Number(new FormData(form).get("effort")), distance };
+      dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(entry);
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
 }
 
 async function submitWorkout(event) {
@@ -366,7 +473,7 @@ async function submitWorkout(event) {
     }
     return;
   }
-  if (!form.dataset.workoutId) return;
+  if (!form.dataset.workoutId && !form.dataset.vacationDay) return;
   event.preventDefault();
   const profile = currentProfile;
   openPlanWorkout = form.closest("[data-plan-workout]")?.dataset.planWorkout ?? openPlanWorkout;
@@ -374,10 +481,23 @@ async function submitWorkout(event) {
   const status = form.querySelector('[role="status"]');
   const button = form.querySelector("button");
   button.disabled = true;
+  const needsEffort = distanceField === null;
+  let entry;
+  if (needsEffort) {
+    entry = await requestWorkoutEffort(Boolean(form.dataset.vacationDay));
+    if (!entry || currentProfile !== profile || !form.isConnected) {
+      button.disabled = false;
+      return;
+    }
+  }
   status.hidden = false;
   status.textContent = "Guardando…";
   try {
-    await TF.saveWorkoutCompletion(profile.id, form.dataset.workoutId, distanceField, distanceField === null);
+    if (form.dataset.vacationDay) {
+      await TF.saveVacationRun(profile.id, form.dataset.vacationDay, entry.distance, entry.effort);
+    } else {
+      await TF.saveWorkoutCompletion(profile.id, form.dataset.workoutId, distanceField, needsEffort, entry?.effort);
+    }
     if (currentProfile === profile) {
       planWeekData = null;
       if (form.isConnected || page === 1) await render();
