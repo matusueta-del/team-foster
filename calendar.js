@@ -1,0 +1,173 @@
+const teamCalendarIcon = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2m-8 3h2"/>';
+
+const calendarFullDate = new Intl.DateTimeFormat("es-AR", {
+  weekday: "long", day: "numeric", month: "long", timeZone: "UTC"
+});
+const calendarMonthDate = new Intl.DateTimeFormat("es-AR", {
+  month: "long", year: "numeric", timeZone: "UTC"
+});
+
+let currentCalendarRaces = [];
+
+function calendarDateLabel(race) {
+  return race.race_date
+    ? calendarFullDate.format(new Date(race.race_date + "T00:00:00Z"))
+    : calendarMonthDate.format(new Date(race.race_month + "T00:00:00Z")) + " · Día a confirmar";
+}
+
+function calendarCountdown(date, today) {
+  if (!date) return "";
+  const remaining = Math.round((new Date(date + "T00:00:00Z") - today) / 86400000);
+  return remaining === 0 ? "Hoy" : remaining > 0 ? remaining + (remaining === 1 ? " día" : " días") : "";
+}
+
+function calendarRaceCard(race, today, nextRace) {
+  const selected = nextRace?.calendarRaceId === race.id;
+  const countdown = calendarCountdown(race.race_date, today);
+  const distance = race.distance || 'Carrera';
+  return `<article class="team-race">
+    <div class="team-race-cover">
+      ${race.photo ? `<img class="team-race-photo" src="${safe(race.photo)}" alt="" loading="lazy">` : ""}
+      ${race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : `<strong>${safe(distance)}</strong>`}
+    </div>
+    <div class="team-race-body">
+      <h2>${safe(race.name)}</h2>
+      <p class="team-race-meta"><b>${safe(calendarDateLabel(race))}</b>
+      <span>${[race.distance,race.city].filter(Boolean).map(safe).join(" · ")}</span></p>
+      <div class="team-race-actions">
+        ${race.race_date ? `<button type="button" class="${selected ? "link" : "primary"}" data-calendar-pick="${safe(race.id)}" ${selected ? "disabled" : ""}>${selected ? "Mi próxima carrera" : "Elegir como próxima"}</button>` : ""}
+        ${race.website ? `<a class="link" href="${safe(race.website)}" target="_blank" rel="noopener noreferrer">Sitio oficial ↗</a>` : ""}
+        ${countdown ? `<span class="cyan">${countdown}</span>` : ""}
+      </div>
+    </div>
+  </article>`;
+}
+
+function teamCalendarScreen(races, today, profile, admin) {
+  currentCalendarRaces = races;
+  return `<div class="row team-race-heading"><h1>${admin ? "Carreras del equipo" : "Calendario"}</h1>
+    ${admin ? '<button type="button" class="primary" data-calendar-edit="">Agregar carrera</button>' : ""}
+  </div>
+  ${races.length ? races.map(race => admin ? `<article class="team-race-admin">
+    <span class="team-race-thumb">${race.logo ? `<img src="${safe(race.logo)}" alt="" loading="lazy">` : "🏁"}</span>
+    <div><h2>${safe(race.name)}</h2><small class="muted">${safe(calendarDateLabel(race))}</small></div>
+    <button type="button" class="link" data-calendar-edit="${safe(race.id)}" aria-label="Editar ${safe(race.name)}">Editar</button>
+  </article>` : calendarRaceCard(race,today,profile.nextRace)).join("") : '<article class="muted">Todavía no hay carreras cargadas.</article>'}`;
+}
+
+function calendarEditor(race) {
+  return `<form id="teamRaceEditor" class="team-race-form" data-race-id="${safe(race?.id)}">
+    <h2 id="team-race-dialog-title">${race ? "Editar carrera" : "Agregar carrera"}</h2>
+    <label>Nombre<input name="name" maxlength="100" required value="${safe(race?.name)}"></label>
+    <div class="team-race-fields">
+      <label>Mes<input name="month" type="month" required value="${safe(race?.race_month.slice(0,7))}"></label>
+      <label>Día (si está confirmado)<input name="date" type="date" value="${safe(race?.race_date)}"></label>
+    </div>
+    <label>Distancias<input name="distance" maxlength="80" placeholder="Ej. 10K · 21K" value="${safe(race?.distance)}"></label>
+    <label>Ciudad<input name="city" maxlength="80" required value="${safe(race?.city)}"></label>
+    <label>Sitio oficial<input name="website" type="url" maxlength="500" value="${safe(race?.website)}"></label>
+    ${["logo","photo"].map((key,index)=>`<label>${index ? "Foto de portada" : "Logo"}
+      <input name="${key}" type="file" accept="image/png,image/jpeg,image/webp">
+      ${race?.[key] ? `<img class="team-race-current" src="${safe(race[key])}" alt="">` : ""}
+    </label>`).join("")}
+    <p class="muted" role="status" hidden></p>
+    <div class="row effort-actions"><button type="button" class="link" data-calendar-cancel>Cancelar</button><button type="submit" class="primary">Guardar carrera</button></div>
+  </form>`;
+}
+
+function calendarPickForm(race) {
+  const distances = race.distance.split(" · ").filter(Boolean);
+  return `<form id="teamRacePick" data-race-id="${safe(race.id)}" class="team-race-form">
+    <h2 id="team-race-dialog-title">Mi próxima carrera</h2>
+    <p>${safe(race.name)} · ${safe(calendarDateLabel(race))}</p>
+    ${distances.length > 1 ? `<label>Distancia<select name="distance">${distances.map(distance => `<option>${safe(distance)}</option>`).join("")}</select></label>` : ""}
+    <p class="muted" role="status" hidden></p>
+    <div class="row effort-actions"><button type="button" class="link" data-calendar-cancel>Cancelar</button><button class="primary" type="submit">Confirmar</button></div>
+  </form>`;
+}
+
+async function resizeCalendarImage(file, logo) {
+  if (!file?.size) return undefined;
+  if (file.size > 12 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(file.type)) {
+    throw new Error("Elegí una imagen PNG, JPG o WebP de hasta 12 MB.");
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1,(logo ? 480 : 1000) / Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
+    canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+    const result = canvas.toDataURL("image/webp",logo ? 0.8 : 0.74);
+    if (result.length > (logo ? 300000 : 500000)) throw new Error("La imagen todavía es demasiado grande. Probá con otra.");
+    return result;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function openCalendarDialog(event) {
+  const close = event.target.closest("[data-calendar-cancel]");
+  if (close) {
+    close.closest("dialog").close();
+    return;
+  }
+  const edit = event.target.closest("[data-calendar-edit]");
+  const pick = event.target.closest("[data-calendar-pick]");
+  if (!edit && !pick) return;
+  const id = edit ? edit.dataset.calendarEdit : pick.dataset.calendarPick;
+  const race = currentCalendarRaces.find(item => String(item.id) === id);
+  if (pick && !race?.race_date) return;
+  const dialog = document.getElementById("teamRaceDialog");
+  dialog.innerHTML = edit ? calendarEditor(race) : calendarPickForm(race);
+  dialog.showModal();
+}
+
+async function submitCalendarDialog(event) {
+  const form = event.target;
+  if (!["teamRaceEditor","teamRacePick"].includes(form.id)) return;
+  event.preventDefault();
+  const profile = currentProfile;
+  const data = new FormData(form);
+  const id = Number(form.dataset.raceId);
+  const status = form.querySelector('[role="status"]');
+  const save = form.querySelector('[type="submit"]');
+  status.hidden = false;
+  status.textContent = "Guardando…";
+  save.disabled = true;
+  try {
+    if (form.id === "teamRaceEditor") {
+      const month = data.get("month");
+      const date = data.get("date");
+      if (date && date.slice(0,7) !== month) throw new Error("El día debe estar dentro del mes elegido.");
+      const website = data.get("website").trim();
+      if (website && !/^https:\/\//i.test(website)) throw new Error("El sitio oficial debe empezar con https://.");
+      const [logo,photo] = await Promise.all([resizeCalendarImage(data.get("logo"),true),resizeCalendarImage(data.get("photo"),false)]);
+      const payload = { name:data.get("name").trim(),race_month:month+"-01",race_date:date || null,
+        distance:data.get("distance").trim(),city:data.get("city").trim(),website:website || null };
+      if (logo) payload.logo = logo;
+      if (photo) payload.photo = photo;
+      if (!payload.name || !payload.city) throw new Error("Completá el nombre y la ciudad.");
+      await TF.saveTeamRace(id || null,payload);
+    } else {
+      const race = currentCalendarRaces.find(item => Number(item.id) === id);
+      if (!race?.race_date) throw new Error("La fecha de la carrera todavía no está confirmada.");
+      const nextRace = cleanNextRace({name:race.name,date:race.race_date,distance:data.get("distance") ?? race.distance});
+      if (!nextRace) throw new Error("Revisá los datos de la carrera antes de guardarla.");
+      nextRace.calendarRaceId = race.id;
+      await TF.savePreferences(profile.id,"nextRace",nextRace);
+      profile.nextRace = nextRace;
+    }
+    if (currentProfile === profile && form.isConnected) {
+      form.closest("dialog").close();
+      await render();
+    }
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : "No se pudo guardar la carrera. Reintentá.";
+  } finally {
+    save.disabled = false;
+  }
+}

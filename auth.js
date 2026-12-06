@@ -393,6 +393,22 @@ window.TeamFosterAuth = {
     this.recordActivity(action).catch(() => {});
   },
 
+  async teamRaces() {
+    const { data, error } = await db.from("team_foster_races")
+      .select("id,name,race_month,race_date,distance,city,website,logo,photo")
+      .order("race_month").order("race_date", { nullsFirst: false }).order("id");
+    if (error) throw error;
+    return data;
+  },
+
+  async saveTeamRace(id, race) {
+    await this.requireAdmin();
+    const table = db.from("team_foster_races");
+    const operation = id == null ? table.insert(race) : table.update(race).eq("id", id);
+    const { error } = await operation.select("id").single();
+    if (error) throw error;
+  },
+
   async workouts(accountId, start, end) {
     const workouts = [];
     const batchSize = 100;

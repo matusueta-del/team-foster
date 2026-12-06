@@ -180,7 +180,7 @@ select,textarea{box-sizing:border-box;width:100%;background:var(--canvas);border
 .admin-mode svg{color:var(--muted);width:19px;height:19px}
 .admin-mode[aria-pressed=true]{background:var(--accent-soft)}
 .admin-mode[aria-pressed=true] svg{color:var(--accent)}
-nav.admin-dock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(11px + env(safe-area-inset-bottom));width:min(518px,calc(100% - 22px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
+nav.admin-dock{left:50%;right:auto;transform:translateX(-50%);bottom:calc(11px + env(safe-area-inset-bottom));width:min(518px,calc(100% - 22px));display:grid;grid-template-columns:repeat(var(--admin-nav-items,4),minmax(0,1fr));gap:3px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
 nav.admin-dock button{display:grid;justify-items:center;gap:4px;width:100%;max-width:none;padding:7px 0;color:var(--muted);font-size:11px;font-weight:600}
 nav.admin-dock svg{width:18px;height:18px;margin:0}
 nav.admin-dock [aria-current=page]{border-radius:10px;background:var(--accent-soft);color:var(--accent)}
@@ -381,6 +381,32 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .race-form input{margin-top:5px}
 .birthday-card{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border-color:var(--accent-border)}
 .birthday-card h2{margin:0}.birthday-card p{margin:5px 0 0}
+.team-race-heading{gap:10px;margin-bottom:14px}
+.team-race-heading h1{margin:0}
+.team-race-heading button{width:auto;flex:none}
+article.team-race{padding:0;overflow:hidden}
+.team-race-cover{height:136px;display:flex;align-items:center;padding:18px 21px;position:relative;isolation:isolate;background:#102d3f;color:#fff;overflow:hidden}
+.team-race-cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#0a2537 3%,#0a2537e8 41%,#0a253742 100%)}
+.team-race-cover strong{font-size:clamp(21px,6vw,36px);letter-spacing:-.055em;line-height:1.1}
+.team-race-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%;z-index:-2}
+.team-race-logo{width:min(72%,240px);height:100%;object-fit:contain;object-position:left center}
+.team-race-body{padding:14px 16px}
+.team-race h2,.team-race-admin h2{margin:0;font-size:18px;line-height:1.2;letter-spacing:-.025em}
+.team-race-meta{display:grid;gap:3px;margin:8px 0 10px;font-size:13px;color:var(--muted)}
+.team-race-meta b{color:var(--ink)}
+.team-race-actions{display:flex;gap:7px 12px;align-items:center;flex-wrap:wrap}
+.team-race-actions button,.team-race-admin button{width:auto}
+.team-race-actions a{font-size:13px}
+.team-race-actions>.cyan{margin-left:auto;white-space:nowrap;font-size:13px;font-weight:750}
+article.team-race-admin{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px}
+.team-race-thumb,.team-race-current{background:#102d3f;border-radius:8px}
+.team-race-thumb{display:grid;place-items:center;height:43px}
+.team-race-thumb img{width:46px;height:38px;object-fit:contain}
+.team-race-admin h2{font-size:15px}
+.team-race-form label{display:grid;gap:4px;margin:10px 0}
+.team-race-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.team-race-current{width:105px;height:50px;object-fit:contain}
+@media(min-width:520px){article.team-race{display:grid;grid-template-columns:36% 64%}.team-race-cover{height:100%;min-height:155px}.team-race-logo{width:100%;height:auto;max-height:125px}}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&amp;display=swap"><link rel="stylesheet" href="signature.css?v=10"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <div class="screen-lock-layout">
@@ -397,7 +423,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.3</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.4</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -405,7 +431,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <h2 id="refreshAppTitle">Actualizá la app</h2>
   <p id="refreshAppMessage">Como estamos en versión de desarrollo, te pedimos que refresques la app para tener los últimos cambios.</p>
   <button type="button" class="primary" id="confirmAppRefresh" autofocus>Refrescar</button>
-</dialog><script>
+</dialog><dialog id="teamRaceDialog" class="effort-dialog" aria-labelledby="team-race-dialog-title"></dialog><script>
 const $=id=>document.getElementById(id), names=['Inicio','Plan','Progreso','Cuotas','Perfil'], icons=['<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>','<path d="M3 20h18M5 16l5-6 4 3 6-9"/>','<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>','<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>'];
 const installInviteLink = new URL(location.href).searchParams.has("invite_token") ||
   new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
@@ -424,11 +450,12 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261206-carrera"></script>
+<script src="auth.js?v=20261206-calendario"></script>
 <script src="athletes.js?v=20261204-cuotas"></script>
 <script src="dues.js?v=20261204-cuotas"></script>
 <script src="progress.js?v=20261206-carrera"></script>
 <script src="admin.js?v=20261204-cuotas"></script>
+<script src="calendar.js?v=20261206.4"></script>
 <script src="plan-import.js?v=14"></script>
 <script src="notifications.js?v=20261204-ready"></script>
 <script src="screen-lock.js?v=2"></script>
@@ -712,6 +739,7 @@ function profileScreen(profile, { preview = false, duesOpen = false } = {}) {
         </div>
       </details>
     </article>
+    ${preview ? "" : '<button type="button" class="link" onclick="go(2)">Ver progreso ›</button>'}
     <button type="button" class="link" data-install-app>Agregar a la pantalla de inicio</button>
     <button type="button" class="profile-logout" onclick="logout()">
       ${profileIcon("log-out")}Cerrar sesión
@@ -1426,8 +1454,10 @@ render = async function() {
   originalNav.classList.toggle("admin-dock", adminMode);
   originalNav.hidden = developerMode;
   const entries = adminMode
-    ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], ...(duesAreOpen() ? [[6, "Cuotas", icons[3]]] : [])]
-    : names.map((name, index) => index === 3 ? [10, "Calculadora", profileIcons.calculator] : [index, name, icons[index]]);
+    ? [[8, "Inicio", icons[0]], [7, "Planes", icons[1]], [5, "Atletas", profileIcons.users], [11, "Calendario", teamCalendarIcon], ...(duesAreOpen() ? [[6, "Cuotas", icons[3]]] : [])]
+    : names.map((name, index) => index === 2 ? [11, "Calendario", teamCalendarIcon]
+      : index === 3 ? [10, "Calculadora", profileIcons.calculator] : [index, name, icons[index]]);
+  originalNav.style.setProperty("--admin-nav-items", entries.length);
   originalNav.setAttribute("aria-label", adminMode ? "Menú administrador" : "Menú atleta");
   originalNav.innerHTML = entries.map(([target, name, icon]) => `
     <button type="button" class="${(selectedPage === 3 ? target === 4 : selectedPage === target) ? "on" : ""}"
@@ -1490,6 +1520,11 @@ render = async function() {
     }
 
     if (selectedPage === 10) html = runningCalculatorScreen();
+
+    if (selectedPage === 11) {
+      const races = await TF.teamRaces();
+      html = teamCalendarScreen(races, workoutToday(), p, adminMode);
+    }
 
     if (selectedPage === 3 || selectedPage === 4) {
       html = profileScreen(p, { duesOpen: selectedPage === 3 || openProfileDues.has(p) });
@@ -1683,6 +1718,8 @@ $("app").addEventListener("submit", async event => {
     button.disabled = false;
   }
 });
+document.addEventListener("click", openCalendarDialog);
+document.addEventListener("submit", submitCalendarDialog);
 $("app").addEventListener("submit", submitWorkout);
 $("app").addEventListener("click", async event => {
   if (currentProfile && event.target.closest("#profileHelp .ms-wordmark")) logActivity("help_whatsapp_opened");
