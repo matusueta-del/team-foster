@@ -368,17 +368,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .home-rest-title{display:flex;align-items:center;gap:10px}
 .home-rest-icon{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:24px;line-height:1}
 .plan-agenda-row .effort-result{grid-column:2/-1;flex-wrap:wrap}
-.race-heading{gap:10px}
-.race-heading h2{display:flex;align-items:center;gap:9px;margin:0}
-.race-heading button{width:auto}
+.next-race-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(62px,auto);grid-template-rows:auto auto;align-items:center;gap:9px 12px}
+.next-race-card h2{grid-column:1;grid-row:1;display:flex;align-items:center;gap:9px;margin:0}
+.next-race-card .race-summary{display:contents}
+.next-race-card .race-summary>div:first-child{grid-column:1;grid-row:2}
+.next-race-card .race-count{grid-column:2;grid-row:1 / span 2;align-self:center;text-align:center;max-width:105px}
+.next-race-card .race-count small{line-height:1.15}
 .race-icon{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);font-size:19px;line-height:1}
 .race-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
 .race-summary strong,.race-summary small,.race-count b{display:block}
 .race-summary>div:first-child{min-width:0;overflow-wrap:anywhere}
 .race-count{color:var(--accent);text-align:right;flex:none}
 .race-count b{font-size:24px;line-height:1.1}
-.race-form label{display:block;margin:12px 0}
-.race-form input{margin-top:5px}
 .birthday-card{display:flex;align-items:center;gap:12px;background:var(--accent-soft);border-color:var(--accent-border)}
 .birthday-card h2{margin:0}.birthday-card p{margin:5px 0 0}
 .team-race-heading{gap:10px;margin-bottom:14px}
@@ -437,7 +438,7 @@ article.team-race-admin{display:grid;grid-template-columns:52px minmax(0,1fr) au
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.8</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.9</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -467,7 +468,7 @@ function go(nextPage) {
 <script src="auth.js?v=20261206-calendario"></script>
 <script src="athletes.js?v=20261204-cuotas"></script>
 <script src="dues.js?v=20261204-cuotas"></script>
-<script src="progress.js?v=20261206-carrera"></script>
+<script src="progress.js?v=20261206.9"></script>
 <script src="admin.js?v=20261204-cuotas"></script>
 <script src="calendar.js?v=20261206.8"></script>
 <script src="plan-import.js?v=14"></script>
@@ -1695,39 +1696,6 @@ $("app").addEventListener("submit", async event => {
     status.textContent = "Datos del plan guardados.";
   } catch (error) {
     status.textContent = error.code === "23505" ? "Ese alias ya está en uso." : "No se pudieron guardar los cambios.";
-  } finally {
-    button.disabled = false;
-  }
-});
-$("app").addEventListener("click", event => {
-  if (event.target.closest("[data-open-next-race]")) $("nextRaceDialog").showModal();
-  if (event.target.closest("[data-close-next-race]")) $("nextRaceDialog").close();
-});
-$("app").addEventListener("submit", async event => {
-  const form = event.target;
-  if (form.id !== "nextRaceForm") return;
-  event.preventDefault();
-  const profile = currentProfile;
-  const data = new FormData(form);
-  const race = cleanNextRace({ name: data.get("raceName"), date: data.get("raceDate"), distance: data.get("raceDistance") });
-  const status = form.querySelector('[role="status"]');
-  status.hidden = false;
-  if (!race) {
-    status.textContent = "Revisá el nombre, la fecha y la distancia.";
-    return;
-  }
-  const button = form.querySelector('button[type="submit"]');
-  button.disabled = true;
-  status.textContent = "Guardando…";
-  try {
-    await TF.savePreferences(profile.id, "nextRace", race);
-    profile.nextRace = race;
-    if (currentProfile === profile && form.isConnected) {
-      $("nextRaceDialog").close();
-      await render();
-    }
-  } catch {
-    status.textContent = "No se pudo guardar la carrera. Reintentá.";
   } finally {
     button.disabled = false;
   }
