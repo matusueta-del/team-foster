@@ -337,29 +337,17 @@ function cleanNextRace(value) {
 
 function nextRaceCard(value, today) {
   const race = cleanNextRace(value);
-  const date = race ? new Date(race.date + "T00:00:00Z") : null;
-  const remaining = date ? Math.round((date - today) / 86400000) : null;
-  return `<article aria-labelledby="nextRaceHeading">
-    <div class="row race-heading">
-      <h2 id="nextRaceHeading"><span class="race-icon" aria-hidden="true">🏅</span>Mi próxima carrera</h2>
-      <button type="button" class="link" data-open-next-race>${race ? "Editar" : "Agregar"}</button>
-    </div>
-    ${race ? `<div class="race-summary">
+  if (!race) return "";
+  const date = new Date(race.date + "T00:00:00Z");
+  const remaining = Math.round((date - today) / 86400000);
+  return `<article class="next-race-card" aria-labelledby="nextRaceHeading">
+    <h2 id="nextRaceHeading"><span class="race-icon" aria-hidden="true">🏅</span>Mi próxima carrera</h2>
+    <div class="race-summary">
       <div><strong>${safe(race.name)}</strong><small class="muted">${raceFullDate.format(date)}${race.distance ? " · " + safe(race.distance) : ""}</small></div>
       <div class="race-count"><b>${remaining > 0 ? remaining : remaining === 0 ? "Hoy" : "Ya pasó"}</b>
         ${remaining > 0 ? `<small>${remaining === 1 ? "día para la carrera" : "días para la carrera"}</small>` : ""}
-      </div></div>` : ""}
-    <dialog id="nextRaceDialog" class="effort-dialog" aria-labelledby="nextRaceDialogTitle">
-      <form id="nextRaceForm" class="race-form">
-        <h2 id="nextRaceDialogTitle">Mi próxima carrera</h2>
-        <label>Nombre <input name="raceName" required maxlength="80" value="${safe(race?.name)}"></label>
-        <label>Fecha <input name="raceDate" type="date" required value="${safe(race?.date)}"></label>
-        <label>Distancia (opcional) <input name="raceDistance" maxlength="24" placeholder="Ej. 10 km" value="${safe(race?.distance)}"></label>
-        <p class="muted" role="status" hidden></p>
-        <div class="row effort-actions"><button class="link" type="button" data-close-next-race>Cancelar</button>
-          <button class="primary" type="submit">Guardar carrera</button></div>
-      </form>
-    </dialog>
+      </div>
+    </div>
   </article>`;
 }
 
