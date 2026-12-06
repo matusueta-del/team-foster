@@ -25,15 +25,21 @@ function calendarRaceCard(race, today, nextRace) {
   const selected = nextRace?.calendarRaceId === race.id;
   const countdown = calendarCountdown(race.race_date, today);
   const distance = race.distance || 'Carrera';
+  const isRosarioRoadRace = /^Rosario(?:,|$)/i.test(race.city)
+    && /^(media marat[oó]n ciudad de rosario|marat[oó]n internacional de la bandera)/i.test(race.name);
+  const cardDistance = isRosarioRoadRace ? distance.split(" · ")[0] : race.distance;
+  const flyer = race.photo?.startsWith("/calendar-flyer-");
+  const archive = flyer && /(?:21k|42k)-rosario/.test(race.photo);
   return `<article class="team-race">
-    <div class="team-race-cover" aria-hidden="true">
+    <div class="team-race-cover${flyer ? " team-race-cover--flyer" : ""}" aria-hidden="true">
       ${race.photo ? `<img class="team-race-photo" src="${safe(race.photo)}" alt="" loading="lazy">` : ""}
-      ${race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : race.photo ? `<span class="team-race-wordmark">${safe(race.name)}</span>` : `<strong>${safe(distance)}</strong>`}
+      ${flyer ? "" : race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : race.photo ? `<span class="team-race-wordmark">${safe(race.name)}</span>` : `<strong>${safe(distance)}</strong>`}
     </div>
     <div class="team-race-body">
       <h2>${safe(race.name)}</h2>
       <p class="team-race-meta"><b>${safe(calendarDateLabel(race))}</b>
-      <span>${[race.distance,race.city].filter(Boolean).map(safe).join(" · ")}</span></p>
+      <span>${[cardDistance,race.city].filter(Boolean).map(safe).join(" · ")}</span>
+      ${archive ? '<small>Flyer de archivo · 2026</small>' : ""}</p>
       <div class="team-race-actions">
         ${race.race_date ? `<button type="button" class="${selected ? "link" : "primary"}" data-calendar-pick="${safe(race.id)}" ${selected ? "disabled" : ""}>${selected ? "Mi próxima carrera" : "Elegir como próxima"}</button>` : ""}
         ${race.website ? `<a class="link" href="${safe(race.website)}" target="_blank" rel="noopener noreferrer">Sitio oficial ↗</a>` : ""}
