@@ -158,13 +158,13 @@ function planIntensity(workout, title) {
   if (/\b(?:suave|regenerativ[oa])\b/.test(label)) return 'green';
   return '';
 }
-function planStripe(workout) {
+function agendaStripe(workout) {
   const title = workoutDisplayTitle(workout);
   const level = planIntensity(workout, title);
   const labels = {green:'Suave', 'green-yellow-red':'Suave, moderado e intenso',
     'green-red':'Suave a intenso', 'yellow-red':'Moderado a intenso',
     'green-yellow': /^fondo\b/i.test(title) ? 'Fondo continuo con tiempo acumulado' : 'Suave a moderado'};
-  const bar = level ? '<span class="plan-stripe ' + level + '" role="img" aria-label="' + labels[level] + '"></span>' : '';
+  const bar = level ? '<span class="agenda-stripe ' + level + '" role="img" aria-label="' + labels[level] + '"></span>' : '';
   return bar;
 }
 
