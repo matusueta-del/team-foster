@@ -389,7 +389,7 @@ article.team-race{padding:0;overflow:hidden}
 .team-race-cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#0a2537 3%,#0a2537e8 41%,#0a253742 100%)}
 .team-race-cover strong{font-size:clamp(21px,6vw,36px);letter-spacing:-.055em;line-height:1.1}
 .team-race-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%;z-index:-2}
-.team-race-wordmark{display:block;max-width:76%;font-size:clamp(22px,5.8vw,34px);font-weight:850;line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+.team-race-wordmark{display:block;max-width:76%;font-size:clamp(22px,5.8vw,34px);font-weight:850;line-height:.98;letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}
 .team-race-photo[src="/calendar-leandra.jpg"]{object-position:66% 42%}
 .team-race-logo[src="/calendar-leandra.png"]{filter:brightness(0) invert(1)}
 .team-race-photo[src="/calendar-sonder.jpg"]{object-position:53% 48%}
@@ -413,7 +413,7 @@ article.team-race-admin{display:grid;grid-template-columns:52px minmax(0,1fr) au
 .team-race-current-row{justify-content:flex-start;gap:12px;flex-wrap:wrap}
 .team-race-form .team-race-remove{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px}
 .team-race-form .team-race-remove input{width:auto;margin:0}
-@media(min-width:520px){article.team-race{display:grid;grid-template-columns:36% 64%}.team-race-cover{height:100%;min-height:155px}.team-race-logo{width:100%;height:auto;max-height:125px}}
+@media(min-width:520px){article.team-race{display:grid;grid-template-columns:36% 64%}.team-race-cover{height:100%;min-height:155px}.team-race-wordmark{max-width:100%;font-size:clamp(18px,3.5vw,23px)}.team-race-logo{width:100%;height:auto;max-height:125px}}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;800&amp;display=swap"><link rel="stylesheet" href="signature.css?v=10"></head><body><header hidden><svg width="112" height="44" viewBox="0 0 240 85"><text x="5" y="19" font-size="21" font-weight="900" fill="var(--ink)">TEAM</text><text x="5" y="65" font-size="49" font-weight="900" stroke="var(--ink)" stroke-width="1.8" fill="var(--ink)">FOSTER</text><path d="M113 70 H140 L136 77 H109 Z M167 70 H194 L190 77 H163 Z" fill="#00bfff"/><path d="M140 70 H167 L163 77 H136 Z" fill="var(--ink)"/></svg></header><p id="refreshStatus" class="muted center refresh-status" role="status"></p><main id="app"></main><nav id="nav" hidden></nav>
 <dialog id="screenLock" aria-labelledby="screenLockTitle">
   <div class="screen-lock-layout">
@@ -430,7 +430,7 @@ article.team-race-admin{display:grid;grid-template-columns:52px minmax(0,1fr) au
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.6</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.7</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
