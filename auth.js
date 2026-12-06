@@ -136,6 +136,7 @@ window.TeamFosterAuth = {
       mustChangePassword: user.app_metadata?.must_change_password === true,
       developerAccess: user.app_metadata?.team_foster_developer === true,
       planView: user.user_metadata?.team_foster_plan_view,
+      nextRace: user.user_metadata?.team_foster_next_race,
       theme: user.user_metadata?.team_foster_theme,
       notificationPreferences: user.user_metadata?.team_foster_notifications
     };
@@ -379,12 +380,14 @@ window.TeamFosterAuth = {
     if (profile?.id !== accountId) throw new Error("La sesión cambió");
     const metadataKey = {
       planView: "team_foster_plan_view",
+      nextRace: "team_foster_next_race",
       theme: "team_foster_theme",
       notificationPreferences: "team_foster_notifications"
     }[key];
     if (!metadataKey) throw new Error("Preferencia no válida");
     const { error } = await db.auth.updateUser({ data: { [metadataKey]: value } });
     if (error) throw error;
+    if (key === "nextRace") return;
     const action = key === "theme" ? (value === "light" ? "light_theme" : "dark_theme") :
       key === "planView" ? "plan_view" : "push_preferences";
     this.recordActivity(action).catch(() => {});
