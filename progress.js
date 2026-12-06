@@ -323,6 +323,55 @@ function progressScreen(workouts, period, start, end) {
     </article>` + reset;
 }
 
+const raceFullDate = new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "UTC" });
+
+function cleanNextRace(value) {
+  const name = typeof value?.name === "string" ? value.name.trim() : "";
+  const date = typeof value?.date === "string" ? value.date : "";
+  const distance = typeof value?.distance === "string" ? value.distance.trim() : "";
+  if (!name || name.length > 80 || distance.length > 24 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const parsed = new Date(date + "T00:00:00Z");
+  if (!Number.isFinite(+parsed) || workoutDateKey(parsed) !== date) return null;
+  return { name, date, distance };
+}
+
+function nextRaceCard(value, today) {
+  const race = cleanNextRace(value);
+  const date = race ? new Date(race.date + "T00:00:00Z") : null;
+  const remaining = date ? Math.round((date - today) / 86400000) : null;
+  return `<article aria-labelledby="nextRaceHeading">
+    <div class="row race-heading">
+      <h2 id="nextRaceHeading"><span class="race-icon" aria-hidden="true">🏅</span>Mi próxima carrera</h2>
+      <button type="button" class="link" data-open-next-race>${race ? "Editar" : "Agregar"}</button>
+    </div>
+    ${race ? `<div class="race-summary">
+      <div><strong>${safe(race.name)}</strong><small class="muted">${raceFullDate.format(date)}${race.distance ? " · " + safe(race.distance) : ""}</small></div>
+      <div class="race-count"><b>${remaining > 0 ? remaining : remaining === 0 ? "Hoy" : "Ya pasó"}</b>
+        ${remaining > 0 ? `<small>${remaining === 1 ? "día para la carrera" : "días para la carrera"}</small>` : ""}
+      </div></div>` : ""}
+    <dialog id="nextRaceDialog" class="effort-dialog" aria-labelledby="nextRaceDialogTitle">
+      <form id="nextRaceForm" class="race-form">
+        <h2 id="nextRaceDialogTitle">Mi próxima carrera</h2>
+        <label>Nombre <input name="raceName" required maxlength="80" value="${safe(race?.name)}"></label>
+        <label>Fecha <input name="raceDate" type="date" required value="${safe(race?.date)}"></label>
+        <label>Distancia (opcional) <input name="raceDistance" maxlength="24" placeholder="Ej. 10 km" value="${safe(race?.distance)}"></label>
+        <p class="muted" role="status" hidden></p>
+        <div class="row effort-actions"><button class="link" type="button" data-close-next-race>Cancelar</button>
+          <button class="primary" type="submit">Guardar carrera</button></div>
+      </form>
+    </dialog>
+  </article>`;
+}
+
+function birthdayGreeting(birthDate, todayKey, name) {
+  if (typeof birthDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
+      birthDate > todayKey || birthDate.slice(5) !== todayKey.slice(5)) return "";
+  return `<article class="birthday-card">
+    <span class="race-icon" aria-hidden="true">🎂</span>
+    <div><h2>¡Feliz cumpleaños, ${name}!</h2><p>Que tengas un gran día. ¡Te saluda todo Team Foster!</p></div>
+  </article>`;
+}
+
 function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces) {
   const todayKey = workoutDateKey(today);
   const todayWorkouts = workouts.filter(workout => workout.workout_date === todayKey);
@@ -341,10 +390,11 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
   return `
     <h1 class="home-greeting">Hola, ${name}</h1>
     <p class="muted home-date">${workoutDayLabel.format(today)}</p>
+    ${birthdayGreeting(profile.birth_date, todayKey, name)}
     ${training.length ? workoutCards(training, todayKey, { home: true, paces }) : `
       <article class="home-workout">
         <small class="cyan">HOY</small>
-        <h2 class="home-rest-title">${isVacationDay(todayKey) && !training.length ? "Vacaciones" : todayWorkouts.some(workout => workout.is_rest) ? '<span class="home-rest-icon" aria-hidden="true">☾</span>Día de descanso' : "Sin entrenamiento asignado"}</h2>
+        <h2 class="home-rest-title">${isVacationDay(todayKey) && !training.length ? '<span class="home-rest-icon" aria-hidden="true">🏖️</span>Vacaciones' : todayWorkouts.some(workout => workout.is_rest) ? '<span class="home-rest-icon" aria-hidden="true">☾</span>Día de descanso' : "Sin entrenamiento asignado"}</h2>
         ${isVacationDay(todayKey) && !training.length ? vacationRunCard(todayKey, todayKey, vacationRun) : ""}
         ${nextSession}
       </article>`}
@@ -364,6 +414,7 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
           </div>
         </div>
       </article>` : ""}
+    ${nextRaceCard(profile.nextRace, today)}
     ${duesPending ? `
       <article class="row home-notice">
         <span>Tu abono mensual está pendiente</span>
