@@ -8,6 +8,7 @@ const calendarMonthDate = new Intl.DateTimeFormat("es-AR", {
 });
 
 let currentCalendarRaces = [];
+let currentCalendarSuggestions = [];
 
 function calendarDateLabel(race) {
   return race.race_date
@@ -21,6 +22,10 @@ function calendarCountdown(date, today) {
   return remaining === 0 ? "Hoy" : remaining > 0 ? remaining + (remaining === 1 ? " día" : " días") : "";
 }
 
+function calendarRaceName(race) {
+  return race.name.trim() || ("Carrera en " + race.city).slice(0, 80).trimEnd();
+}
+
 function calendarRaceCard(race, today, nextRace) {
   const selected = nextRace?.calendarRaceId === race.id;
   const countdown = calendarCountdown(race.race_date, today);
@@ -28,7 +33,8 @@ function calendarRaceCard(race, today, nextRace) {
   const isRosarioRoadRace = /^Rosario(?:,|$)/i.test(race.city)
     && /^(media marat[oó]n ciudad de rosario|marat[oó]n internacional de la bandera)/i.test(race.name);
   const cardDistance = isRosarioRoadRace ? distance.split(" · ")[0] : race.distance;
-  const flyer = race.photo?.startsWith("/calendar-flyer-");
+  const name = race.name.trim();
+  const flyer = race.photo && (!name || race.photo.startsWith("/calendar-flyer-"));
   const archive = flyer && /(?:21k|42k)-rosario/.test(race.photo);
   return `<article class="team-race">
     <div class="team-race-cover${flyer ? " team-race-cover--flyer" : ""}" aria-hidden="true">
@@ -36,7 +42,7 @@ function calendarRaceCard(race, today, nextRace) {
       ${flyer ? "" : race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : race.photo ? `<span class="team-race-wordmark">${safe(race.name)}</span>` : `<strong>${safe(distance)}</strong>`}
     </div>
     <div class="team-race-body">
-      <h2>${safe(race.name)}</h2>
+      ${name ? `<h2>${safe(name)}</h2>` : ""}
       <p class="team-race-meta"><b>${safe(calendarDateLabel(race))}</b>
       <span>${[cardDistance,race.city].filter(Boolean).map(safe).join(" · ")}</span>
       ${archive ? '<small>Flyer de archivo · 2026</small>' : ""}</p>
@@ -49,16 +55,46 @@ function calendarRaceCard(race, today, nextRace) {
   </article>`;
 }
 
-function teamCalendarScreen(races, today, profile, admin) {
+function teamCalendarScreen(races, today, profile, admin, suggestions = []) {
   currentCalendarRaces = races;
+  currentCalendarSuggestions = suggestions;
   return `<div class="row team-race-heading"><h1>${admin ? "Carreras del equipo" : "Calendario"}</h1>
-    ${admin ? '<button type="button" class="primary" data-calendar-edit="">Agregar carrera</button>' : ""}
+    ${admin ? '<button type="button" class="primary" data-calendar-edit="">Agregar carrera</button>'
+      : '<button type="button" class="link team-race-suggest" data-calendar-suggest>Sugerir carrera</button>'}
   </div>
+  ${admin ? calendarSuggestionsPanel(suggestions) : ""}
   ${races.length ? races.map(race => admin ? `<article class="team-race-admin">
     <span class="team-race-thumb">${race.logo ? `<img src="${safe(race.logo)}" alt="" loading="lazy">` : "🏁"}</span>
-    <div><h2>${safe(race.name)}</h2><small class="muted">${safe(calendarDateLabel(race))}</small></div>
-    <button type="button" class="link" data-calendar-edit="${safe(race.id)}" aria-label="Editar ${safe(race.name)}">Editar</button>
+    <div><h2>${safe(calendarRaceName(race))}</h2><small class="muted">${safe(calendarDateLabel(race))}</small></div>
+    <button type="button" class="link" data-calendar-edit="${safe(race.id)}" aria-label="Editar ${safe(calendarRaceName(race))}">Editar</button>
   </article>` : calendarRaceCard(race,today,profile.nextRace)).join("") : '<article class="muted">Todavía no hay carreras cargadas.</article>'}`;
+}
+
+function calendarSuggestionsPanel(suggestions) {
+  if (!suggestions.length) return "";
+  return `<section aria-labelledby="calendar-suggestion-heading">
+    <h2 id="calendar-suggestion-heading">Sugerencias de atletas</h2>
+    ${suggestions.map(item => `<article class="team-race-suggestion row">
+      <div><b>${safe(item.name)}</b>
+      ${item.proposed_date || item.city ? `<small class="muted">${[
+        item.proposed_date && calendarFullDate.format(new Date(item.proposed_date + "T00:00:00Z")),
+        item.city
+      ].filter(Boolean).map(safe).join(" · ")}</small>` : ""}</div>
+      <button type="button" class="link" data-calendar-review="${safe(item.id)}">Revisar</button>
+    </article>`).join("")}
+  </section>`;
+}
+
+function calendarSuggestionForm() {
+  return `<form id="teamRaceSuggestion" class="team-race-form">
+    <h2 id="team-race-dialog-title">Sugerir carrera</h2>
+    <label>Nombre<input name="name" required maxlength="100"></label>
+    <label>Fecha (opcional)<input name="date" type="date"></label>
+    <label>Ciudad (opcional)<input name="city" maxlength="80"></label>
+    <label>Sitio oficial (opcional)<input name="website" type="url" maxlength="500"></label>
+    <p class="muted" role="status" hidden></p>
+    <div class="row effort-actions"><button type="button" class="link" data-calendar-cancel>Cancelar</button><button type="submit" class="primary">Enviar sugerencia</button></div>
+  </form>`;
 }
 
 function calendarImageField(race, key) {
@@ -73,17 +109,19 @@ function calendarImageField(race, key) {
   </div>`;
 }
 
-function calendarEditor(race) {
-  return `<form id="teamRaceEditor" class="team-race-form" data-race-id="${safe(race?.id)}">
-    <h2 id="team-race-dialog-title">${race ? "Editar carrera" : "Agregar carrera"}</h2>
-    <label>Nombre<input name="name" maxlength="100" required value="${safe(race?.name)}"></label>
+function calendarEditor(race, suggestion) {
+  const details = race ?? suggestion;
+  const month = race?.race_month ?? suggestion?.proposed_date;
+  return `<form id="teamRaceEditor" class="team-race-form" data-race-id="${safe(race?.id)}" data-suggestion-id="${safe(suggestion?.id)}">
+    <h2 id="team-race-dialog-title">${race ? "Editar carrera" : suggestion ? "Revisar sugerencia" : "Agregar carrera"}</h2>
+    <label>Nombre (opcional con portada)<input name="name" maxlength="100" value="${safe(details?.name)}"></label>
     <div class="team-race-fields">
-      <label>Mes<input name="month" type="month" required value="${safe(race?.race_month.slice(0,7))}"></label>
-      <label>Día (si está confirmado)<input name="date" type="date" value="${safe(race?.race_date)}"></label>
+      <label>Mes<input name="month" type="month" required value="${safe(month?.slice(0,7))}"></label>
+      <label>Día (si está confirmado)<input name="date" type="date" value="${safe(race?.race_date ?? suggestion?.proposed_date)}"></label>
     </div>
     <label>Distancias<input name="distance" maxlength="80" placeholder="Ej. 10K · 21K" value="${safe(race?.distance)}"></label>
-    <label>Ciudad<input name="city" maxlength="80" required value="${safe(race?.city)}"></label>
-    <label>Sitio oficial<input name="website" type="url" maxlength="500" value="${safe(race?.website)}"></label>
+    <label>Ciudad<input name="city" maxlength="80" required value="${safe(details?.city)}"></label>
+    <label>Sitio oficial<input name="website" type="url" maxlength="500" value="${safe(details?.website)}"></label>
     ${["logo","photo"].map(key=>calendarImageField(race,key)).join("")}
     <p class="muted" role="status" hidden></p>
     <div class="row effort-actions"><button type="button" class="link" data-calendar-cancel>Cancelar</button><button type="submit" class="primary">Guardar carrera</button></div>
@@ -94,7 +132,7 @@ function calendarPickForm(race) {
   const distances = race.distance.split(" · ").filter(Boolean);
   return `<form id="teamRacePick" data-race-id="${safe(race.id)}" class="team-race-form">
     <h2 id="team-race-dialog-title">Mi próxima carrera</h2>
-    <p>${safe(race.name)} · ${safe(calendarDateLabel(race))}</p>
+    <p>${safe(calendarRaceName(race))} · ${safe(calendarDateLabel(race))}</p>
     ${distances.length > 1 ? `<label>Distancia<select name="distance">${distances.map(distance => `<option>${safe(distance)}</option>`).join("")}</select></label>` : ""}
     <p class="muted" role="status" hidden></p>
     <div class="row effort-actions"><button type="button" class="link" data-calendar-cancel>Cancelar</button><button class="primary" type="submit">Confirmar</button></div>
@@ -153,14 +191,18 @@ function openCalendarDialog(event) {
   }
   const edit = event.target.closest("[data-calendar-edit]");
   const pick = event.target.closest("[data-calendar-pick]");
-  if (!edit && !pick) return;
-  const id = edit ? edit.dataset.calendarEdit : pick.dataset.calendarPick;
+  const suggest = event.target.closest("[data-calendar-suggest]");
+  const review = event.target.closest("[data-calendar-review]");
+  if (!edit && !pick && !suggest && !review) return;
+  const id = edit?.dataset.calendarEdit ?? pick?.dataset.calendarPick;
   const race = currentCalendarRaces.find(item => String(item.id) === id);
-  if (pick && !race?.race_date) return;
+  const suggestion = review && currentCalendarSuggestions.find(item => String(item.id) === review.dataset.calendarReview);
+  if ((pick && !race?.race_date) || (review && !suggestion)) return;
   const dialog = document.getElementById("teamRaceDialog");
-  dialog.innerHTML = edit ? calendarEditor(race) : calendarPickForm(race);
+  dialog.innerHTML = suggest ? calendarSuggestionForm()
+    : pick ? calendarPickForm(race) : calendarEditor(race,suggestion);
   dialog.showModal();
-  if (edit) {
+  if (edit || review) {
     dialog.querySelectorAll('input[type="file"]').forEach(input => {
       const remove = dialog.querySelector('input[name="remove-' + input.name + '"]');
       if (!remove) return;
@@ -176,7 +218,7 @@ function openCalendarDialog(event) {
 
 async function submitCalendarDialog(event) {
   const form = event.target;
-  if (!["teamRaceEditor","teamRacePick"].includes(form.id)) return;
+  if (!["teamRaceEditor","teamRacePick","teamRaceSuggestion"].includes(form.id)) return;
   event.preventDefault();
   const profile = currentProfile;
   const data = new FormData(form);
@@ -186,7 +228,19 @@ async function submitCalendarDialog(event) {
   status.hidden = false;
   status.textContent = "Guardando…";
   save.disabled = true;
+  let submitted = false;
   try {
+    if (form.id === "teamRaceSuggestion") {
+      const name = data.get("name").trim();
+      const city = data.get("city").trim();
+      const website = data.get("website").trim();
+      if (!name) throw new Error("Ingresá un nombre para la carrera.");
+      if (website && !/^https:\/\//i.test(website)) throw new Error("El sitio oficial debe empezar con https://.");
+      await TF.suggestTeamRace({ name, city, website:website || null, proposed_date:data.get("date") || null });
+      submitted = true;
+      status.textContent = "Sugerencia enviada a Administración.";
+      return;
+    }
     if (form.id === "teamRaceEditor") {
       const month = data.get("month");
       const date = data.get("date");
@@ -198,12 +252,17 @@ async function submitCalendarDialog(event) {
         distance:data.get("distance").trim(),city:data.get("city").trim(),website:website || null };
       if (logo || data.has("remove-logo")) payload.logo = logo ?? null;
       if (photo || data.has("remove-photo")) payload.photo = photo ?? null;
-      if (!payload.name || !payload.city) throw new Error("Completá el nombre y la ciudad.");
-      await TF.saveTeamRace(id || null,payload);
+      const existing = currentCalendarRaces.find(race => Number(race.id) === id);
+      const savedPhoto = Object.hasOwn(payload, "photo") ? payload.photo : existing?.photo;
+      if (!payload.city) throw new Error("Completá la ciudad.");
+      if (!payload.name && !savedPhoto) throw new Error("Agregá una foto de portada o ingresá un nombre.");
+      const suggestionId = Number(form.dataset.suggestionId);
+      if (suggestionId) await TF.publishTeamRaceSuggestion(suggestionId,payload);
+      else await TF.saveTeamRace(id || null,payload);
     } else {
       const race = currentCalendarRaces.find(item => Number(item.id) === id);
       if (!race?.race_date) throw new Error("La fecha de la carrera todavía no está confirmada.");
-      const nextRace = cleanNextRace({name:race.name,date:race.race_date,distance:data.get("distance") ?? race.distance});
+      const nextRace = cleanNextRace({name:calendarRaceName(race),date:race.race_date,distance:data.get("distance") ?? race.distance});
       if (!nextRace) throw new Error("Revisá los datos de la carrera antes de guardarla.");
       nextRace.calendarRaceId = race.id;
       await TF.savePreferences(profile.id,"nextRace",nextRace);
@@ -216,6 +275,6 @@ async function submitCalendarDialog(event) {
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : "No se pudo guardar la carrera. Reintentá.";
   } finally {
-    save.disabled = false;
+    save.disabled = submitted;
   }
 }

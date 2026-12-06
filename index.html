@@ -385,6 +385,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .team-race-heading{gap:10px;margin-bottom:14px}
 .team-race-heading h1{margin:0}
 .team-race-heading button{width:auto;flex:none}
+.team-race-heading .team-race-suggest{font-size:13px;font-weight:700;padding:7px 0}
+.team-race-suggestion{gap:10px;padding:12px;margin-bottom:8px}
+.team-race-suggestion button{width:auto}
+.team-race-suggestion small{display:block;margin-top:3px}
+.admin-calendar-badge{font-size:10px;color:var(--accent);white-space:nowrap}
 article.team-race{padding:0;overflow:hidden}
 .team-race-cover{height:136px;display:flex;align-items:center;padding:18px 21px;position:relative;isolation:isolate;background:#102d3f;color:#fff;overflow:hidden}
 .team-race-cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#0a2537 3%,#0a2537e8 41%,#0a253742 100%)}
@@ -438,7 +443,7 @@ article.team-race-admin{display:grid;grid-template-columns:52px minmax(0,1fr) au
       <button type="button" class="link" onclick="logout()">Cerrar sesión e ingresar de nuevo</button>
       <p role="status" class="muted"></p>
     </div>
-    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.9</p>
+    <p id="installedVersion" class="screen-lock-version">Versión 2026.12.06.10</p>
   </div>
 </dialog>
 <dialog id="refreshAppDialog" class="install-dialog" aria-labelledby="refreshAppTitle" aria-describedby="refreshAppMessage">
@@ -465,12 +470,12 @@ function go(nextPage) {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=20261206-calendario"></script>
+<script src="auth.js?v=20261206.10"></script>
 <script src="athletes.js?v=20261204-cuotas"></script>
 <script src="dues.js?v=20261204-cuotas"></script>
 <script src="progress.js?v=20261206.9"></script>
 <script src="admin.js?v=20261204-cuotas"></script>
-<script src="calendar.js?v=20261206.8"></script>
+<script src="calendar.js?v=20261206.10"></script>
 <script src="plan-import.js?v=14"></script>
 <script src="notifications.js?v=20261204-ready"></script>
 <script src="screen-lock.js?v=2"></script>
@@ -1462,7 +1467,10 @@ render = async function() {
   const version = ++renderVersion;
   const p = currentProfile;
   const selectedPage = page;
-  const duesEnabled = await TF.duesEnabled().catch(() => false);
+  const [duesEnabled, pendingRaceSuggestions] = await Promise.all([
+    TF.duesEnabled().catch(() => false),
+    adminMode ? TF.pendingTeamRaceSuggestions().catch(() => 0) : 0
+  ]);
   if (version !== renderVersion || currentProfile !== p || selectedPage !== page) return false;
   duesModuleEnabled = duesEnabled;
 
@@ -1480,6 +1488,7 @@ render = async function() {
       onclick="go(${target})">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${name}
+      ${adminMode && target === 11 && pendingRaceSuggestions > 0 ? `<span class="admin-calendar-badge" aria-label="${pendingRaceSuggestions} sugerencias pendientes">${pendingRaceSuggestions}</span>` : ""}
     </button>`).join("");
 
   if (selectedPage !== 1 || !planWeekData?.ready || planWeekData.offset !== planWeekOffset ||
@@ -1537,8 +1546,11 @@ render = async function() {
     if (selectedPage === 10) html = runningCalculatorScreen();
 
     if (selectedPage === 11) {
-      const races = await TF.teamRaces();
-      html = teamCalendarScreen(races, workoutToday(), p, adminMode);
+      const [races, suggestions] = await Promise.all([
+        TF.teamRaces(),
+        adminMode ? TF.teamRaceSuggestions() : []
+      ]);
+      html = teamCalendarScreen(races, workoutToday(), p, adminMode, suggestions);
     }
 
     if (selectedPage === 3 || selectedPage === 4) {

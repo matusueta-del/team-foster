@@ -401,6 +401,32 @@ window.TeamFosterAuth = {
     return data;
   },
 
+  async suggestTeamRace(suggestion) {
+    const { error } = await db.from("team_foster_race_suggestions").insert(suggestion);
+    if (error) throw error;
+  },
+
+  async teamRaceSuggestions() {
+    const { data, error } = await db.from("team_foster_race_suggestions")
+      .select("id,name,proposed_date,city,website,created_at").is("race_id", null)
+      .order("created_at");
+    if (error) throw error;
+    return data;
+  },
+
+  async pendingTeamRaceSuggestions() {
+    const { count, error } = await db.from("team_foster_race_suggestions")
+      .select("id", { count: "exact", head: true }).is("race_id", null);
+    if (error) throw error;
+    return count;
+  },
+
+  async publishTeamRaceSuggestion(id, race) {
+    await this.requireAdmin();
+    const { error } = await db.rpc("publish_team_foster_race_suggestion", { suggestion_id:id, race_data:race });
+    if (error) throw error;
+  },
+
   async saveTeamRace(id, race) {
     await this.requireAdmin();
     const table = db.from("team_foster_races");
