@@ -26,9 +26,9 @@ function calendarRaceCard(race, today, nextRace) {
   const countdown = calendarCountdown(race.race_date, today);
   const distance = race.distance || 'Carrera';
   return `<article class="team-race">
-    <div class="team-race-cover">
+    <div class="team-race-cover" aria-hidden="true">
       ${race.photo ? `<img class="team-race-photo" src="${safe(race.photo)}" alt="" loading="lazy">` : ""}
-      ${race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : `<strong>${safe(distance)}</strong>`}
+      ${race.logo ? `<img class="team-race-logo" src="${safe(race.logo)}" alt="" loading="lazy">` : race.photo ? `<span class="team-race-wordmark">${safe(race.name)}</span>` : `<strong>${safe(distance)}</strong>`}
     </div>
     <div class="team-race-body">
       <h2>${safe(race.name)}</h2>
