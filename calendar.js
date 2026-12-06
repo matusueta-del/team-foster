@@ -55,6 +55,18 @@ function teamCalendarScreen(races, today, profile, admin) {
   </article>` : calendarRaceCard(race,today,profile.nextRace)).join("") : '<article class="muted">Todavía no hay carreras cargadas.</article>'}`;
 }
 
+function calendarImageField(race, key) {
+  const label = key === "logo" ? "Logo" : "Foto de portada";
+  const remove = key === "logo" ? "Quitar logo" : "Quitar portada";
+  return `<div class="team-race-image-field">
+    <label>${label}<input name="${key}" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    ${race?.[key] ? `<div class="row team-race-current-row">
+      <img class="team-race-current" src="${safe(race[key])}" alt="">
+      <label class="team-race-remove"><input name="remove-${key}" type="checkbox"> ${remove}</label>
+    </div>` : ""}
+  </div>`;
+}
+
 function calendarEditor(race) {
   return `<form id="teamRaceEditor" class="team-race-form" data-race-id="${safe(race?.id)}">
     <h2 id="team-race-dialog-title">${race ? "Editar carrera" : "Agregar carrera"}</h2>
@@ -66,10 +78,7 @@ function calendarEditor(race) {
     <label>Distancias<input name="distance" maxlength="80" placeholder="Ej. 10K · 21K" value="${safe(race?.distance)}"></label>
     <label>Ciudad<input name="city" maxlength="80" required value="${safe(race?.city)}"></label>
     <label>Sitio oficial<input name="website" type="url" maxlength="500" value="${safe(race?.website)}"></label>
-    ${["logo","photo"].map((key,index)=>`<label>${index ? "Foto de portada" : "Logo"}
-      <input name="${key}" type="file" accept="image/png,image/jpeg,image/webp">
-      ${race?.[key] ? `<img class="team-race-current" src="${safe(race[key])}" alt="">` : ""}
-    </label>`).join("")}
+    ${["logo","photo"].map(key=>calendarImageField(race,key)).join("")}
     <p class="muted" role="status" hidden></p>
     <div class="row effort-actions"><button type="button" class="link" data-calendar-cancel>Cancelar</button><button type="submit" class="primary">Guardar carrera</button></div>
   </form>`;
@@ -88,22 +97,43 @@ function calendarPickForm(race) {
 
 async function resizeCalendarImage(file, logo) {
   if (!file?.size) return undefined;
-  if (file.size > 12 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(file.type)) {
-    throw new Error("Elegí una imagen PNG, JPG o WebP de hasta 12 MB.");
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+    throw new Error("Elegí una imagen PNG, JPG o WebP.");
   }
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
-    await image.decode();
-    const scale = Math.min(1,(logo ? 480 : 1000) / Math.max(image.naturalWidth,image.naturalHeight));
+    try {
+      await image.decode();
+    } catch {
+      throw new Error("No se pudo abrir la imagen. Probá exportarla como JPG o PNG.");
+    }
+
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
-    canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
-    const result = canvas.toDataURL("image/webp",logo ? 0.8 : 0.74);
-    if (result.length > (logo ? 300000 : 500000)) throw new Error("La imagen todavía es demasiado grande. Probá con otra.");
-    return result;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("No se pudo preparar la imagen en este dispositivo.");
+    const longest = Math.max(image.naturalWidth, image.naturalHeight);
+    const sizes = logo ? [480, 360, 240, 160] : [1000, 800, 600, 400];
+    const limit = logo ? 300000 : 500000;
+    const format = logo ? "image/webp" : "image/jpeg";
+
+    for (const size of sizes) {
+      const scale = Math.min(1, size / longest);
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      if (!logo) {
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.82, 0.68, 0.52]) {
+        const result = canvas.toDataURL(format, quality);
+        if (/^data:image\/(?:png|jpeg|webp);base64,/.test(result) && result.length <= limit) return result;
+        if (result.startsWith("data:image/png;")) break;
+      }
+    }
+    throw new Error("No se pudo comprimir la imagen lo suficiente. Probá con otra foto.");
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -124,6 +154,18 @@ function openCalendarDialog(event) {
   const dialog = document.getElementById("teamRaceDialog");
   dialog.innerHTML = edit ? calendarEditor(race) : calendarPickForm(race);
   dialog.showModal();
+  if (edit) {
+    dialog.querySelectorAll('input[type="file"]').forEach(input => {
+      const remove = dialog.querySelector('input[name="remove-' + input.name + '"]');
+      if (!remove) return;
+      input.addEventListener("change", () => {
+        if (input.files.length) remove.checked = false;
+      });
+      remove.addEventListener("change", () => {
+        if (remove.checked) input.value = "";
+      });
+    });
+  }
 }
 
 async function submitCalendarDialog(event) {
@@ -148,8 +190,8 @@ async function submitCalendarDialog(event) {
       const [logo,photo] = await Promise.all([resizeCalendarImage(data.get("logo"),true),resizeCalendarImage(data.get("photo"),false)]);
       const payload = { name:data.get("name").trim(),race_month:month+"-01",race_date:date || null,
         distance:data.get("distance").trim(),city:data.get("city").trim(),website:website || null };
-      if (logo) payload.logo = logo;
-      if (photo) payload.photo = photo;
+      if (logo || data.has("remove-logo")) payload.logo = logo ?? null;
+      if (photo || data.has("remove-photo")) payload.photo = photo ?? null;
       if (!payload.name || !payload.city) throw new Error("Completá el nombre y la ciudad.");
       await TF.saveTeamRace(id || null,payload);
     } else {
