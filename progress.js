@@ -388,23 +388,21 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
       </article>`}
     ${training.length && training.every(workoutCompletion) && next
       ? `<article>${nextSession}</article>` : ""}
-    ${weekly.length ? `
-      <article>
-        <h2 class="home-ring-title">Cumplimiento semanal</h2>
-        <div class="home-compliance">
-          <div class="home-ring" style="--ring-color:${color};--ring-progress:${percent}%">
-            <span>${percent} %</span>
-          </div>
-          <div>
+    <article>
+      <h2 class="home-ring-title">Cumplimiento semanal</h2>
+      <div class="home-compliance">
+        <div class="home-ring" style="--ring-color:${color};--ring-progress:${percent}%">
+          <span>${percent} %</span>
+        </div>
+        <div>
+          ${weekly.length ? `
             <b>${completed} de ${weekly.length} sesiones completadas</b>
             <small>${workoutKm.format(actual)} de ${workoutKm.format(planned)} km realizados</small>
-            <button type="button" class="link" onclick="go(2)">Ver progreso ›</button>
-          </div>
+          ` : '<b>Sin entrenamientos asignados esta semana</b>'}
+          <button type="button" class="link" onclick="go(2)">Ver progreso ›</button>
         </div>
-      </article>` : `
-      <article>
-        <button type="button" class="link" onclick="go(2)">Ver progreso ›</button>
-      </article>`}
+      </div>
+    </article>
     ${nextRaceCard(profile.nextRace, today)}
     ${duesPending ? `
       <article class="row home-notice">
