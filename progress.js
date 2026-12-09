@@ -401,7 +401,10 @@ function athleteHomeScreen(profile, workouts, today, weekEnd, duesPending, paces
             <button type="button" class="link" onclick="go(2)">Ver progreso ›</button>
           </div>
         </div>
-      </article>` : ""}
+      </article>` : `
+      <article>
+        <button type="button" class="link" onclick="go(2)">Ver progreso ›</button>
+      </article>`}
     ${nextRaceCard(profile.nextRace, today)}
     ${duesPending ? `
       <article class="row home-notice">
