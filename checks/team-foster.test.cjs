@@ -318,7 +318,6 @@ test("el bloque aeróbico al final asigna a Carlos los tres ritmos de su fila", 
 test("Administración muestra los títulos inferidos en todos los grupos", () => {
   const start = "2026-11-30";
   const context = vm.createContext({
-    planAdminStart: start,
     planAdminGroup: 0,
     safe: value => String(value ?? ""),
     plan: {
@@ -334,7 +333,7 @@ test("Administración muestra los títulos inferidos en todos los grupos", () =>
   for (let group = 0; group <= 6; group++) {
     context.selectedGroup = group;
     context.plan.group_number = group;
-    const markup = vm.runInContext("planAdminGroup = selectedGroup; adminPlansScreen([plan], [])", context);
+    const markup = vm.runInContext("planAdminStart = plan.starts_on; planAdminGroup = selectedGroup; adminPlansScreen([plan], [])", context);
     assert.match(markup, /<small>Entrenamiento suave<\/small>/);
     assert.match(markup, /<small>Fondo<\/small>/);
     assert.match(markup, /<small>Sesión personalizada<\/small>/);
